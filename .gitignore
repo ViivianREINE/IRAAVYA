@@ -1,0 +1,16 @@
+node_modules/
+.expo/
+dist/
+web-build/
+android/
+ios/
+*.jks
+*.keystore
+play-service-account.json
+.env
+.env.local
+npm-debug.log*
+.DS_Store
+
+# temporary transfer file
+_incoming-src.zip

@@ -1,0 +1,19 @@
+# Play Console "Data safety" answers for IRAAVYA
+
+**Does your app collect or share any of the required user data types?** Yes (only when the user chats with Iraa while online).
+
+**Is all user data collected by your app encrypted in transit?** Yes (HTTPS).
+
+**Do you provide a way for users to request that their data is deleted?** Yes: Settings → Delete everything (data is on-device; the server stores nothing).
+
+| Data type | Collected? | Shared? | Purpose | Optional? | Notes |
+|---|---|---|---|---|---|
+| Health info (symptoms, cycle, mood) | **Collected** only if the user turns on "Share my recent summary with Iraa" | Shared with service provider (Anthropic, to generate the reply) | App functionality | Yes, off by default | Anonymous 14-day summary, processed transiently, not stored |
+| Messages (in-app chat with Iraa) | **Collected** when using Iraa online | Shared with service provider (Anthropic) | App functionality | Yes | Processed transiently, not stored by IRAAVYA |
+| Audio (voice) | Not collected by IRAAVYA | — | — | — | Speech-to-text is done by the phone's own speech service |
+| Personal info (name) | Not collected | — | — | — | Optional first name stays on the device |
+| Location, contacts, photos, files, financial info, device IDs, app activity / analytics | Not collected | — | — | — | No analytics or ads SDKs |
+
+**Data processed only on the device (not "collected" under Play's definition):** cycle logs, bleeding (PBAC), pain, relief, symptoms, mood, PHQ-9/GAD-7 answers, medicines, notes, settings.
+
+**Security practices to declare:** Data encrypted in transit; user can request deletion; no data sold; follows Families policy: not applicable (18+).

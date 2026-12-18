@@ -1,0 +1,8 @@
+{
+  "name": "iraavya-companion-server",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Tiny serverless endpoint for IRAAVYA's companion, Iraa. Keeps the AI key off the phone.",
+  "engines": { "node": ">=20" }
+}
