@@ -7,7 +7,9 @@ import { useApp } from '../state';
 import { useT, LANGS } from '../i18n';
 import { shareReport } from '../lib/report';
 import { setDailyReminder } from '../lib/notify';
-import { MOOD_WATCH_MEDS } from '../lib/mind';
+import { treatmentKindFor } from '../lib/meds';
+import { MedPicker } from '../components/MedPicker';
+import { TreatmentEditor } from '../components/TreatmentEditor';
 import { iso, uid } from '../lib/dates';
 import { C, F, shadow } from '../theme';
 import { Button, Card, Chips, H1, H3, Input, Muted, P, Page, Press, Scroll, Tiny, Toggle, TopBar, useConfirm } from '../components/ui';
@@ -18,6 +20,7 @@ const MENU: { href: string; t: string; s: string; icon: string }[] = [
   { href: '/relief', t: 'relief_log', s: 'relief_log_sub', icon: 'M12 3c3 4 6 6.5 6 10.5A6 6 0 016 13.5C6 9.5 9 7 12 3z' },
   { href: '/calm', t: 'calm_btn', s: 'calm_btn_sub', icon: 'M12 4a8 8 0 100 16 8 8 0 000-16z' },
   { href: '/learn', t: 'learn', s: 'learn_sub', icon: 'M4 5h7a3 3 0 013 3v12a3 3 0 00-3-3H4zM20 5h-6' },
+  { href: '/devices', t: 'dev_title', s: 'dev_sub', icon: 'M8 3h8l1 4H7zM8 21h8l1-4H7zM6 7h12v10H6z' },
   { href: '/settings', t: 'settings', s: 'settings_sub', icon: 'M12 9a3 3 0 100 6 3 3 0 000-6zM4 12h2M18 12h2M12 4v2M12 18v2' },
   { href: '/privacy', t: 'privacy', s: 'data_sub', icon: 'M12 3l7 3v6c0 4.5-3 8-7 9-4-1-7-4.5-7-9V6z' },
 ];
@@ -117,7 +120,6 @@ export function SettingsScreen() {
   const { t } = useT();
   const { store, settings, setSettings, update, loadDemo, reset } = useApp();
   const { ask, node } = useConfirm();
-  const [med, setMed] = useState('');
   const p = store.profile;
   const setMeds = (meds: typeof p.meds) => update({ ...store, profile: { ...p, meds } });
   return (
@@ -146,34 +148,18 @@ export function SettingsScreen() {
             sub={t('reminders_sub')}
           />
         </Card>
+        <Card title={t('tx_settings')} delay={100}>
+          <TreatmentEditor profile={p} onChange={(profile) => update({ ...store, profile })} />
+        </Card>
         <Card title={t('medicines')} sub={t('medicines_sub')} delay={120}>
-          {p.meds.map((m) => (
-            <View key={m.id} style={st.medRow}>
-              <View style={{ flex: 1 }}>
-                <Text style={st.t}>{m.name}</Text>
-                <Muted style={{ fontSize: 12 }}>
-                  {t('started_when')} {m.startDate}
-                </Muted>
-              </View>
-              <Chips options={m.watchMood ? (['w'] as const) : (['w'] as const)} value={m.watchMood ? ['w'] : []} onChange={(v) => setMeds(p.meds.map((x) => (x.id === m.id ? { ...x, watchMood: v.length > 0 } : x)))} label={() => t('mood_watch')} />
-              <Press onPress={() => ask(`${t('remove')} ${m.name}?`, t('remove'), () => setMeds(p.meds.filter((x) => x.id !== m.id)))} style={{ padding: 8 }} accessibilityLabel={t('remove')}>
-                <Text style={{ color: C.muted, fontSize: 16 }}>✕</Text>
-              </Press>
-            </View>
-          ))}
-          <View style={{ flexDirection: 'row', gap: 8, marginTop: 10, alignItems: 'center' }}>
-            <Input value={med} onChangeText={setMed} placeholder={t('add_med')} style={{ flex: 1 }} />
-            <Button
-              small
-              label={t('add')}
-              disabled={!med.trim()}
-              onPress={() => {
-                const known = MOOD_WATCH_MEDS.find((x) => x.name.toLowerCase().includes(med.trim().toLowerCase()));
-                setMeds([...p.meds, { id: uid(), name: known?.name ?? med.trim(), kind: known?.kind ?? 'other', startDate: iso(), watchMood: known ? known.kind !== 'painkiller' : true }]);
-                setMed('');
-              }}
-            />
-          </View>
+          <MedPicker
+            meds={p.meds}
+            onChange={setMeds}
+            onSuggestTreatment={(md) =>
+              p.cycleMode !== 'suppressed' &&
+              ask(t('med_switch_q', { name: md.name }), t('med_switch'), () => update({ ...store, profile: { ...p, meds: [...p.meds.filter((x) => x.id !== md.id), md], cycleMode: 'suppressed', treatment: { kind: treatmentKindFor(md), startDate: md.startDate } } }))
+            }
+          />
         </Card>
         <Card title={t('data')} sub={t('data_sub')} delay={180}>
           <View style={{ gap: 10 }}>
@@ -194,7 +180,9 @@ export function PrivacyScreen() {
   const items = [
     ['What IRAAVYA stores', 'Your cycle, bleeding, pain, relief, symptoms, mood, check-in answers, medicines, notes, name (optional) and settings. All of it is stored only on your phone, in the app\'s private storage.'],
     ['What leaves your phone', 'Nothing, unless you use Iraa while online. Then your chat messages, your chosen language and, only if you switch on "Share my recent summary", a short anonymous 14-day summary are sent over an encrypted connection to the IRAAVYA companion server, which passes them to an AI model (Anthropic Claude) to write a reply. They are not stored by IRAAVYA and are not used for advertising.'],
-    ['Voice', 'When you tap the mic, your phone\'s speech service (for example Google on Android) turns speech into text. Replies are read aloud by your phone\'s own voices.'],
+    ['Voice calls with Iraa', 'When you start a voice call, your voice is streamed over an encrypted connection to Vapi, which turns speech into text (Microsoft Azure Speech), asks an AI model (Anthropic Claude) for a reply and speaks it (ElevenLabs). Calls are not recorded by IRAAVYA. Your name, language and, only if you turn on sharing, a short 14-day summary are passed to the call. What you ask Iraa to log during a call is saved on your phone only.'],
+    ['Medicines you add', 'If you add a medicine that is not in the built-in list, only its name and your language are sent to the IRAAVYA server, which asks an AI model with live web search to look it up. Nothing else about you is sent.'],
+    ['Typing to Iraa and the mic in typing mode', 'When you tap the mic while typing, your phone\'s own speech service turns speech into text. Replies can be read aloud by your phone\'s voices.'],
     ['No ads, no selling, no tracking', 'IRAAVYA has no advertising, no analytics SDKs and does not sell or share your data.'],
     ['Your control', 'Export a backup or delete everything at any time in Settings. Uninstalling the app also deletes your data.'],
     ['Not medical advice', 'IRAAVYA and Iraa do not diagnose or treat. In an emergency call 112. For mental health support call Tele-MANAS 14416.'],

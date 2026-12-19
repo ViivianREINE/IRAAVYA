@@ -112,7 +112,7 @@ export default function TabsLayout() {
 
 const s = StyleSheet.create({
   barOuter: { position: 'absolute', left: 0, right: 0, bottom: 0, borderTopWidth: 1, borderTopColor: C.line, overflow: 'hidden', borderTopLeftRadius: 28, borderTopRightRadius: 28 },
-  bar: { flexDirection: 'row', justifyContent: 'space-around', alignItems: 'flex-end', paddingTop: 8 },
+  bar: { flexDirection: 'row', justifyContent: 'space-around', alignItems: 'flex-end', paddingTop: 8, width: '100%', maxWidth: 760, alignSelf: 'center' },
   item: { alignItems: 'center', minWidth: 60, paddingHorizontal: 4 },
   label: { fontFamily: F.sansMed, fontSize: 11, color: C.muted, marginTop: 1 },
   labelOn: { color: C.rose, fontFamily: F.sansBold },

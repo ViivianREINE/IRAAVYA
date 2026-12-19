@@ -10,7 +10,8 @@
 |---|---|---|---|---|---|
 | Health info (symptoms, cycle, mood) | **Collected** only if the user turns on "Share my recent summary with Iraa" | Shared with service provider (Anthropic, to generate the reply) | App functionality | Yes, off by default | Anonymous 14-day summary, processed transiently, not stored |
 | Messages (in-app chat with Iraa) | **Collected** when using Iraa online | Shared with service provider (Anthropic) | App functionality | Yes | Processed transiently, not stored by IRAAVYA |
-| Audio (voice) | Not collected by IRAAVYA | — | — | — | Speech-to-text is done by the phone's own speech service |
+| Audio: voice or sound recordings | Shared (processed, not stored) | No | Yes, in transit | Optional (voice call is user-started) | App functionality: live voice call with Iraa via Vapi (Azure Speech, Claude, ElevenLabs). Not recorded. |
+| Health info: medicine names | Shared (processed, not stored) | No | Yes, in transit | Optional | App functionality: AI lookup of a medicine the user adds that is not in the built-in list |
 | Personal info (name) | Not collected | — | — | — | Optional first name stays on the device |
 | Location, contacts, photos, files, financial info, device IDs, app activity / analytics | Not collected | — | — | — | No analytics or ads SDKs |
 

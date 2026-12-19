@@ -4,14 +4,23 @@
     "slug": "iraavya",
     "scheme": "iraavya",
     "version": "1.0.0",
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "./assets/brand/icon.png",
     "userInterfaceStyle": "light",
     "backgroundColor": "#FBF5EF",
-    "description": "A gentle companion for endometriosis, adenomyosis, PCOS and PCOD: cycle, bleeding, pain relief and mood, in 15 Indian languages and English.",
+    "description": "IRAAVYA: an AI voice companion and tracker for endometriosis, adenomyosis, PCOS and PCOD. Cycle or treatment mode, bleeding, pain relief, medicines and mood, in 15 Indian languages and English.",
     "ios": {
-      "supportsTablet": false,
-      "bundleIdentifier": "com.iraavya.app"
+      "supportsTablet": true,
+      "bundleIdentifier": "com.iraavya.app",
+      "buildNumber": "1",
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "IRAAVYA uses the microphone only during a voice call with Iraa or when you tap the mic, so you can talk instead of type.",
+        "NSSpeechRecognitionUsageDescription": "IRAAVYA turns your speech into text so you can talk instead of type.",
+        "ITSAppUsesNonExemptEncryption": false,
+        "UIBackgroundModes": [
+          "audio"
+        ]
+      }
     },
     "android": {
       "package": "com.iraavya.app",
@@ -24,7 +33,9 @@
       "permissions": [
         "android.permission.RECORD_AUDIO",
         "android.permission.POST_NOTIFICATIONS",
-        "android.permission.VIBRATE"
+        "android.permission.VIBRATE",
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.INTERNET"
       ],
       "blockedPermissions": [
         "android.permission.ACCESS_COARSE_LOCATION",
@@ -43,7 +54,12 @@
       "favicon": "./assets/brand/favicon.png",
       "name": "IRAAVYA",
       "themeColor": "#FBF5EF",
-      "backgroundColor": "#FBF5EF"
+      "backgroundColor": "#FBF5EF",
+      "bundler": "metro",
+      "output": "single",
+      "shortName": "IRAAVYA",
+      "lang": "en",
+      "description": "IRAAVYA: an AI voice companion and tracker for endometriosis, adenomyosis, PCOS and PCOD. Cycle or treatment mode, bleeding, pain relief, medicines and mood, in 15 Indian languages and English."
     },
     "plugins": [
       "expo-router",
@@ -69,7 +85,7 @@
       [
         "expo-speech-recognition",
         {
-          "microphonePermission": "IRAAVYA uses the microphone only when you tap the mic, to hear what you say to your companion.",
+          "microphonePermission": "IRAAVYA uses the microphone only during a voice call with Iraa or when you tap the mic, so you can talk instead of type.",
           "speechRecognitionPermission": "IRAAVYA turns your speech into text so you can talk instead of type.",
           "androidSpeechServicePackages": [
             "com.google.android.googlequicksearchbox"
@@ -81,7 +97,8 @@
       "typedRoutes": false
     },
     "extra": {
-      "chatUrl": ""
+      "chatUrl": "",
+      "eas": {}
     }
   }
 }

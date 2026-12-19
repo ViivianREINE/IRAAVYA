@@ -1,9 +1,9 @@
 # IRAAVYA
 
 **Gentle care for your cycle, pain and heart.**
-A private, beautifully calm Android app for women living with **endometriosis, adenomyosis, PCOS and PCOD**, in **15 Indian languages** and **English (Indian, British, American and Australian accents)**.
+An AI-powered companion and tracker for women living with **endometriosis, adenomyosis, PCOS and PCOD**, in **15 Indian languages** and **English (Indian, British, American and Australian accents)**. The **Iraa voice agent** works for someone in too much pain to type: she can just talk.
 
-Built with React Native + Expo (TypeScript). Ships to the Google Play Store as an Android App Bundle through EAS Build.
+Built with React Native and Expo (TypeScript). One codebase ships to **Android (Play Store), iPhone/iPad (App Store) and the web**. The website doubles as the backup if a store app is unavailable, and adapts to phone, tablet and laptop screens.
 
 ---
 
@@ -19,10 +19,17 @@ Built with React Native + Expo (TypeScript). Ships to the Google Play Store as a
 | Mood | Daily mood faces + emotions, energy, sleep; **weekly PHQ-9 + GAD-7** | Validated, free-to-use screeners |
 | Medicine–mood watch | Mood 21 days before vs up to 60 days after starting dienogest, cabergoline, pills, GnRH drugs, etc., plus PHQ-9 change | Depressed mood is a listed effect of progestins; cabergoline lists depression and impulse-control problems |
 | Safety | PHQ-9 item 9 > 0 or severe score → immediate Tele-MANAS 14416 / 1-800-891-4416 / 112 card; crisis language detected **on the phone** in English and Indian languages before anything is sent | Safety pathway independent of the internet |
-| Iraa (companion) | Chat **and voice agent**: speak in your language, Iraa replies and reads it aloud in the chosen accent | Low-literacy and hands-free friendly |
+| Iraa voice agent | Real-time voice AI (Vapi: Azure speech recognition → Claude → ElevenLabs voice), interruptible, live captions, in the chosen language. **Acts in the app by voice**: logs pain, bleeding, mood and symptoms, adds medicines, switches treatment mode, logs relief, opens screens | Someone in pain should not have to type |
+| Iraa typed chat | Text chat with offline answers and crisis detection, online answers through the IRAAVYA server | Quiet places, low bandwidth |
+| Treatment mode | For people whose periods are stopped by dienogest, a continuous pill, a hormonal IUD or GnRH medicines: no cycle predictions; day on treatment, bleed-free days, breakthrough bleeding in the last 30 days, heavy-bleeding warning | Amenorrhoea is expected on these treatments; a cycle tracker would be wrong |
+| Medicine library | About 50 medicines for endometriosis, adenomyosis, PCOS/PCOD, pain, heavy bleeding and prolactin, with Indian and global brands and effect flags (stops periods, mood, impulse, bone, clot, pregnancy, dependence) | The app adapts to what she actually takes |
+| Your own medicine | Any medicine not in the list is researched by AI with live web search of official labels and guidelines (Claude by default; OpenAI or Grok configurable). Returns effects, a summary in her language, warning signs and sources; the app adapts. Offline: saved with mood watch on | Covers every brand and generic |
+| Devices (ready for wearables) | Smartwatch, smart ring and IRAAVYA belly patch slots, a common reading format, provider interface, demo device with live readings, and `/api/ingest` for remote upload | Sensor integration plugs in without redesign |
 | Calm corner | Animated slow / box breathing, 5-4-3-2-1 grounding, kind words for flares | Non-drug support during pain and anxiety |
 | Doctor report | One-page PDF (pain, PBAC table, medicine–mood table, PHQ-9/GAD-7, relief ranking) via the Android share sheet | Makes a 7-minute appointment count |
 | Privacy | All data on the phone (AsyncStorage). No accounts, ads or analytics. Optional anonymous 14-day summary to Iraa, off by default | Health data trust |
+
+**Language switch:** a language button at the top of Today and onboarding, plus Settings. Every language, including English, is one tap away.
 
 **Languages:** Hindi, Bengali, Telugu, Marathi, Tamil, Urdu (right-to-left), Gujarati, Kannada, Malayalam, Odia, Punjabi, Assamese, Maithili, Nepali, Konkani, plus English in Indian, UK, US and Australian variants. Voice input and output use the matching speech locale with fallbacks where a phone has no voice for that language (Odia → Hindi, Assamese → Bengali, Maithili/Nepali → Hindi, Konkani → Marathi).
 
@@ -42,7 +49,11 @@ src/
   lib/                 cycle (PBAC, predictions), mind (PHQ-9/GAD-7, med–mood), insights, companion,
                        crisis, voice, notify, report (PDF), db (on-device storage), demo
   state.tsx theme.ts
-server/                Tiny Vercel function for Iraa (keeps the AI key off the phone)
+  voice/               Vapi voice agent: VoiceAgent (native WebView / web iframe), bridge page, tools, config
+  lib/meds.ts          medicine library · lib/medlookup.ts (AI lookup) · lib/sensors.ts (wearables)
+voice-bridge/          source of the voice bridge page (bundled by scripts/build-voice-bridge.mjs)
+scripts/               vapi-setup.mjs (creates/updates the Iraa assistant), build-voice-bridge.mjs
+server/                Vercel functions: /api/chat (Iraa text), /api/medicine (AI + web search), /api/ingest (wearables)
 assets/brand/          icon, adaptive icon, splash, notification icon
 assets/store/          Play feature graphic, 512 icon, 10 screenshots (1080×2160)
 docs/                  Release guide, store listing, data safety, privacy policy (host with GitHub Pages)
@@ -51,31 +62,49 @@ tests/                 medical logic, language coverage, crisis detection
 
 ## Run it
 
-```bash
+```powershell
 npm install
-npm test            # 8 tests: PBAC, cycles, PHQ-9 safety, med–mood, relief, 15-language coverage, crisis detection
+copy .env.example .env      # then fill it in (see "Environment variables")
+npm test                    # 13 tests
 npm run typecheck
-npx expo start      # press "w" for web preview, or scan with a development build on Android
+npx expo start --go --clear # scan the QR with Expo Go on your phone; press w for the website
 ```
 
-Voice, notifications and PDF sharing need a real Android build (they are partly limited in the web preview).
+The whole app runs in Expo Go, including the Vapi voice agent. The only thing that needs a development or store build is the small mic button inside typed chat (on-device speech recognition).
+
+## Environment variables
+
+| Where | Variable | Required | What it is / where to get it |
+|---|---|---|---|
+| App (`.env` + EAS + Vercel website) | `EXPO_PUBLIC_API_URL` | For typed online answers and AI medicine lookup | URL of your deployed `server/` project, e.g. `https://iraavya-api.vercel.app` |
+| App | `EXPO_PUBLIC_VAPI_PUBLIC_KEY` | For the voice agent | dashboard.vapi.ai → API Keys → Public key |
+| App | `EXPO_PUBLIC_VAPI_ASSISTANT_ID` | For the voice agent | Printed by `npm run vapi:setup` |
+| Laptop only | `VAPI_PRIVATE_KEY` | To run `npm run vapi:setup` | dashboard.vapi.ai → API Keys → Private key. Never put it in EAS or the app |
+| Laptop only | `IRAA_VOICE_ID`, `IRAA_VOICE_LLM`, `VAPI_HIPAA` | Optional | ElevenLabs voice, voice model, HIPAA mode |
+| Server (Vercel) | `ANTHROPIC_API_KEY` | Yes | console.anthropic.com → API Keys |
+| Server | `AI_PROVIDER`, `AI_MODEL`, `OPENAI_API_KEY`, `XAI_API_KEY` | Optional | Switch medicine research to OpenAI or Grok |
+| Server | `INGEST_TOKEN` | Later | Long random string for wearable uploads |
+
+Full comments are in [`.env.example`](.env.example) and [`server/.env.example`](server/.env.example). Voice setup: **[docs/VOICE_AGENT.md](docs/VOICE_AGENT.md)**.
 
 ## Build and release
 
-See **[docs/PLAY_STORE_RELEASE.md](docs/PLAY_STORE_RELEASE.md)** for the full step-by-step (Expo account → EAS build → Play Console → internal testing → production).
+- **Android:** [docs/PLAY_STORE_RELEASE.md](docs/PLAY_STORE_RELEASE.md). Run `npm run build:apk` to test and `npm run build:aab` for the Play Store.
+- **iPhone / iPad:** run `npm run build:ios` (needs an Apple Developer account, US$99/year), then `npm run submit:ios`.
+- **Website (backup, same app):** import the repo in Vercel with **Root Directory = `/`**. `vercel.json` builds `npx expo export -p web` into `dist` with single-page rewrites. Add the three `EXPO_PUBLIC_*` variables in Vercel.
+- **Server:** import the same repo in Vercel again as a second project with **Root Directory = `server`**, and add its variables.
 
-Quick version:
+Before every phone build, add the `EXPO_PUBLIC_*` values to EAS:
 
-```bash
-npx eas-cli@latest login
-npx eas-cli@latest init                 # links the project, adds projectId to app.json
-npm run build:apk                       # installable APK to test on your phone
-npm run build:aab                       # Android App Bundle for Play Store
+```powershell
+npx eas-cli@latest env:create --name EXPO_PUBLIC_VAPI_PUBLIC_KEY --value "<key>" --environment production --visibility plaintext
 ```
 
-## Iraa online (optional)
+Repeat for each variable and for the `preview` and `development` environments.
 
-Iraa works offline with a built-in knowledge base and always shows crisis help. For full multilingual answers, deploy `server/` (see [server/README.md](server/README.md)) and put the URL in `app.json → expo.extra.chatUrl`.
+## Future scope: wearables and remote access
+
+The sensor layer is in place: **[docs/SENSOR_INTEGRATION.md](docs/SENSOR_INTEGRATION.md)**. Adding a smartwatch (Health Connect / HealthKit), a smart ring or the IRAAVYA belly patch (Bluetooth LE) means writing one provider file. Remote access works through the website and `/api/ingest`. Cloud sync needs storage and sign-in when it is switched on.
 
 ## Medical sources
 
@@ -83,7 +112,7 @@ Iraa works offline with a built-in knowledge base and always shows crisis help. 
 - Endometriosis: ESHRE guideline 2022; WERF EPHect pain and symptom standards.
 - PCOS: International Evidence-based PCOS Guideline 2023 (Rotterdam criteria).
 - PHQ-9 / GAD-7: Spitzer, Kroenke, Williams et al.; free to use (Pfizer).
-- Dienogest and cabergoline prescribing information (mood and psychiatric adverse effects).
+- Medicine library: see [docs/MEDICINES.md](docs/MEDICINES.md) (ESHRE 2022, NICE NG73, NICE TA1067, International PCOS Guideline 2023, FDA/EMA/CDSCO labels).
 - Tele-MANAS, Ministry of Health and Family Welfare, Government of India.
 
 IRAAVYA is not a medical device, does not diagnose and does not replace professional care.

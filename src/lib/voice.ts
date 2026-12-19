@@ -1,9 +1,46 @@
 // Voice in and out.
 // Out: expo-speech, choosing a voice that matches the chosen language and accent (en-IN, en-GB, en-US, en-AU, hi-IN…).
 // In: expo-speech-recognition (Android's on-device / Google recogniser; Web Speech API in browsers).
+import { useEffect, useRef } from 'react';
 import * as Speech from 'expo-speech';
-import { ExpoSpeechRecognitionModule } from 'expo-speech-recognition';
 import type { LangInfo } from '../i18n';
+
+// Speech recognition is a native module that is NOT inside Expo Go.
+// Load it optionally: in Expo Go voice input is simply unavailable and the rest of the app still runs;
+// in a development build or the real APK/AAB it works normally.
+type SRModule = {
+  isRecognitionAvailable(): boolean;
+  requestPermissionsAsync(): Promise<{ granted: boolean }>;
+  start(opts: Record<string, unknown>): void;
+  stop(): void;
+  addListener(event: string, fn: (e: any) => void): { remove(): void };
+};
+let SR: SRModule | null = null;
+try {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  SR = require('expo-speech-recognition').ExpoSpeechRecognitionModule ?? null;
+} catch {
+  SR = null;
+}
+
+export type VoiceResult = { transcript: string; isFinal: boolean };
+
+/** Listen for recognition results; no-op when the module is missing (Expo Go). */
+export function useVoiceEvents(onResult: (r: VoiceResult) => void, onStop: () => void) {
+  const res = useRef(onResult);
+  const stop = useRef(onStop);
+  res.current = onResult;
+  stop.current = onStop;
+  useEffect(() => {
+    if (!SR) return;
+    const subs = [
+      SR.addListener('result', (e: any) => res.current({ transcript: e?.results?.[0]?.transcript ?? '', isFinal: !!e?.isFinal })),
+      SR.addListener('end', () => stop.current()),
+      SR.addListener('error', () => stop.current()),
+    ];
+    return () => subs.forEach((s) => s.remove());
+  }, []);
+}
 
 let voiceCache: Speech.Voice[] | null = null;
 
@@ -59,7 +96,7 @@ export function stopSpeaking() {
 
 export async function canListen() {
   try {
-    return ExpoSpeechRecognitionModule.isRecognitionAvailable();
+    return !!SR && SR.isRecognitionAvailable();
   } catch {
     return false;
   }
@@ -67,10 +104,10 @@ export async function canListen() {
 
 export async function startListening(lang: LangInfo): Promise<'ok' | 'denied' | 'unavailable'> {
   try {
-    if (!ExpoSpeechRecognitionModule.isRecognitionAvailable()) return 'unavailable';
-    const perm = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
+    if (!SR || !SR.isRecognitionAvailable()) return 'unavailable';
+    const perm = await SR.requestPermissionsAsync();
     if (!perm.granted) return 'denied';
-    ExpoSpeechRecognitionModule.start({
+    SR.start({
       lang: lang.speech,
       interimResults: true,
       continuous: false,
@@ -85,7 +122,7 @@ export async function startListening(lang: LangInfo): Promise<'ok' | 'denied' | 
 
 export function stopListening() {
   try {
-    ExpoSpeechRecognitionModule.stop();
+    SR?.stop();
   } catch {
     /* ignore */
   }

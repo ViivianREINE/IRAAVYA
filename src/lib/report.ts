@@ -3,7 +3,8 @@ import { Platform } from 'react-native';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import type { Store } from './types';
-import { PBAC_HEAVY, cycleLengths, periods, predict } from './cycle';
+import { PBAC_HEAVY, cycleLengths, periods, predict, treatmentLabel, treatmentStats } from './cycle';
+import { effectsOf } from './meds';
 import { gadBand, medMood, phqBand, sum } from './mind';
 import { reliefStats, symptomCounts } from './insights';
 import { addDays, iso, parseISO } from './dates';
@@ -47,6 +48,9 @@ export function reportHtml(store: Store): string {
   const sym = symptomCounts(logs).slice(0, 8);
   const chk = store.checks[store.checks.length - 1];
   const watched = store.profile.meds.filter((m) => m.watchMood).map((m) => medMood(m, store.logs, store.checks));
+  const sup = store.profile.cycleMode === 'suppressed' && store.profile.treatment ? store.profile.treatment : null;
+  const tx = sup ? treatmentStats(store.profile, store.logs) : null;
+  const FX: Record<string, string> = { stops: 'amenorrhoea expected', may_stop: 'may cause amenorrhoea', spotting: 'breakthrough bleeding', mood: 'mood effects listed', impulse: 'impulse-control effects listed', bone: 'bone density', flushes: 'vasomotor', clot: 'VTE risk', preg: 'teratogenic / contraception needed', dependence: 'dependence risk' };
   const tile = (k: string, v: string) => `<div class="tile"><small>${k}</small><b>${v}</b></div>`;
   return `<!doctype html><html><head><meta charset="utf-8"><style>
   body{font-family:-apple-system,Roboto,'Noto Sans',Arial,sans-serif;color:#4A3530;margin:28px;font-size:12px}
@@ -65,8 +69,8 @@ export function reportHtml(store: Store): string {
   ${tile('Worst pain (NRS 0–10)', pains.length ? `${Math.max(...pains)}/10` : '–')}
   ${tile('Average period-day pain', pp.length ? (pp.reduce((a, b) => a + b, 0) / pp.length).toFixed(1) : '–')}
   ${tile('Days activity missed', String(logs.filter((l) => l.missedActivity).length))}
-  ${tile('Cycle length', lens.length ? `${Math.min(...lens)}–${Math.max(...lens)} days` : `~${store.profile.usualCycleDays} days (self-reported)`)}
-  ${tile('Cycles vary > 7 days', pr.variable ? 'Yes' : 'No')}
+  ${tx && sup ? tile('Treatment (periods suppressed)', `${esc(treatmentLabel(sup.kind))}, day ${tx.dayOnTreatment ?? '–'}`) : tile('Cycle length', lens.length ? `${Math.min(...lens)}–${Math.max(...lens)} days` : `~${store.profile.usualCycleDays} days (self-reported)`)}
+  ${tx ? tile('Bleeding/spotting days, last 30', String(tx.breakthrough30)) : tile('Cycles vary > 7 days', pr.variable ? 'Yes' : 'No')}
   ${tile('Latest PHQ-9 / GAD-7', chk ? `${sum(chk.phq9)} / ${sum(chk.gad7)}` : '–')}
   </div>
   <h4>Daily pain (line), mood (dots, high = better) and period days (shaded)</h4>${chartSvg(store)}
@@ -75,6 +79,9 @@ export function reportHtml(store: Store): string {
     .join('')}</table>` : ''}
   ${watched.length ? `<h4>Medication and mood (self-rated 1–5; 21 days before vs up to 60 days after start; association only)</h4><table><tr><th>Medicine</th><th>Started</th><th>Mood before</th><th>Mood after</th><th>PHQ-9 before → after</th></tr>${watched
     .map((w) => `<tr><td>${esc(w.med.name)}</td><td>${d(w.med.startDate)}</td><td>${w.before?.toFixed(1) ?? '–'}</td><td class="${w.status === 'lower' ? 'flag' : ''}">${w.after?.toFixed(1) ?? '–'}</td><td>${w.phqBefore !== null && w.phqAfter !== null ? `${w.phqBefore} → ${w.phqAfter}` : '–'}</td></tr>`)
+    .join('')}</table>` : ''}
+  ${store.profile.meds.length ? `<h4>Current medicines (self-reported)</h4><table><tr><th>Medicine</th><th>Since</th><th>Label notes</th></tr>${store.profile.meds
+    .map((m) => `<tr><td>${esc(m.name)}</td><td>${d(m.startDate)}</td><td>${effectsOf(m).filter((e) => FX[e]).map((e) => FX[e]).join(', ') || '–'}</td></tr>`)
     .join('')}</table>` : ''}
   ${chk ? `<p>Latest check-in ${d(chk.date)}: PHQ-9 ${sum(chk.phq9)} (${phqBand(sum(chk.phq9))}), GAD-7 ${sum(chk.gad7)} (${gadBand(sum(chk.gad7))}).${chk.phq9[8] > 0 ? ' <span class="flag">PHQ-9 item 9 (thoughts of self-harm) answered above zero.</span>' : ''}</p>` : ''}
   ${areas.size ? `<h4>Pain locations (days)</h4><p>${[...areas.entries()].sort((a, b) => b[1] - a[1]).map(([a, n]) => `${a.replace(/([A-Z])/g, ' $1').toLowerCase()} (${n})`).join(', ')}</p>` : ''}

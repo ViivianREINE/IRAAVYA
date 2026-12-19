@@ -17,10 +17,17 @@ export interface ChatMsg {
 import { isCrisis } from './crisis';
 export { isCrisis };
 
+/** Base URL of the IRAAVYA server (the Vercel project in /server), e.g. https://iraavya-api.vercel.app */
+export function apiBase(): string {
+  const base = (process.env.EXPO_PUBLIC_API_URL || '').trim().replace(/\/+$/, '');
+  if (base) return base;
+  const chat = (process.env.EXPO_PUBLIC_CHAT_URL || (Constants.expoConfig?.extra as { chatUrl?: string } | undefined)?.chatUrl || '').trim();
+  return chat.replace(/\/api\/chat\/?$/, '');
+}
+
 export function chatUrl(): string {
-  const fromEnv = process.env.EXPO_PUBLIC_CHAT_URL;
-  const fromConfig = (Constants.expoConfig?.extra as { chatUrl?: string } | undefined)?.chatUrl;
-  return (fromEnv || fromConfig || '').trim();
+  const b = apiBase();
+  return b ? `${b}/api/chat` : '';
 }
 
 /** A short, anonymous summary of the last 14 days, sent only if the user turned sharing on. */

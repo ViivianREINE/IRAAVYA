@@ -84,7 +84,8 @@ export function demoStore(): Store {
       usualCycleDays: 29,
       usualPeriodDays: 5,
       meds: [
-        { id: 'm-dng', name: 'Dienogest (Dynogest / Visanne)', kind: 'hormonal', startDate: medStart, watchMood: true },
+        { id: 'm-dng', name: 'Dienogest 2 mg', libId: 'dienogest', kind: 'hormonal', startDate: medStart, watchMood: true },
+        { id: 'm-mef', name: 'Mefenamic acid', libId: 'mefenamic', kind: 'painkiller', startDate: medStart, watchMood: false },
       ],
       onboardedAt: new Date().toISOString(),
     },

@@ -38,6 +38,8 @@ export const Muted = (p: TP) => <Text {...p} style={[s.muted, p.style]} />;
 export const Tiny = (p: TP) => <Text {...p} style={[s.tiny, p.style]} />;
 
 /* ---------- page ---------- */
+/** Content width cap: phones use the full width; tablets, laptops and the website get a centred column. */
+export const MAX_W = 760;
 export function Page({ children, petals = true, padTop = true }: { children: ReactNode; petals?: boolean; padTop?: boolean }) {
   const insets = useSafeAreaInsets();
   return (
@@ -46,7 +48,7 @@ export function Page({ children, petals = true, padTop = true }: { children: Rea
       <View style={[s.glow, { top: -120, right: -100, backgroundColor: '#F3D6CF' }]} />
       <View style={[s.glow, { bottom: -140, left: -120, backgroundColor: '#EFE3D3' }]} />
       {petals && <PetalField count={7} />}
-      <View style={{ flex: 1, paddingTop: padTop ? insets.top : 0 }}>{children}</View>
+      <View style={{ flex: 1, width: '100%', maxWidth: MAX_W, alignSelf: 'center', paddingTop: padTop ? insets.top : 0 }}>{children}</View>
     </View>
   );
 }
@@ -140,7 +142,10 @@ export function Press({
         onPress?.();
       }}
     >
-      <Animated.View style={[style, st, disabled && { opacity: 0.45 }]}>{children}</Animated.View>
+      {/* Re-mount on selection change so the highlight always repaints (some Android/Expo Go builds keep the old static style). */}
+      <Animated.View key={selected === undefined ? 'n' : selected ? 'on' : 'off'} style={[style, st, disabled && { opacity: 0.45 }]}>
+        {children}
+      </Animated.View>
     </Pressable>
   );
 }

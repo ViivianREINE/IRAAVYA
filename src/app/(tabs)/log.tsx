@@ -2,12 +2,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import Animated, { FadeIn, FadeInDown, ZoomIn } from 'react-native-reanimated';
-import { useSpeechRecognitionEvent } from 'expo-speech-recognition';
 import type { DayLog, FlowCounts, Symptom } from '../../lib/types';
 import { EMOTIONS, PAIN_AREAS, PAIN_TYPES, SYMPTOMS, emptyLog } from '../../lib/types';
 import { pbacDay } from '../../lib/cycle';
 import { addDays, iso } from '../../lib/dates';
-import { parseSpokenLog, startListening, stopListening } from '../../lib/voice';
+import { parseSpokenLog, startListening, stopListening, useVoiceEvents } from '../../lib/voice';
 import { useApp } from '../../state';
 import { useT, fmtDate } from '../../i18n';
 import { C, F } from '../../theme';
@@ -29,13 +28,13 @@ export default function Log() {
     setSaved(false);
   }, [date]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useSpeechRecognitionEvent('result', (e) => {
-    const text = e.results[0]?.transcript ?? '';
-    setHeard(text);
-    if (e.isFinal) applyVoice(text);
-  });
-  useSpeechRecognitionEvent('end', () => setListening(false));
-  useSpeechRecognitionEvent('error', () => setListening(false));
+  useVoiceEvents(
+    ({ transcript, isFinal }) => {
+      setHeard(transcript);
+      if (isFinal) applyVoice(transcript);
+    },
+    () => setListening(false),
+  );
 
   const applyVoice = (text: string) => {
     const v = parseSpokenLog(text);

@@ -14,3 +14,13 @@ Without a server the app still works: Iraa answers from a built-in offline knowl
 
 ## Privacy
 The function stores nothing. It forwards the last 12 messages, the chosen language and, only if the user switched it on, a short anonymous 14-day summary.
+
+## Endpoints
+
+| Endpoint | Purpose | Needs |
+|---|---|---|
+| `POST /api/chat` | Typed answers from Iraa | `ANTHROPIC_API_KEY` |
+| `POST /api/medicine` | Researches a medicine the user added (AI + live web search) and returns effects, a summary in her language, warning signs and sources | `ANTHROPIC_API_KEY` (or `AI_PROVIDER=openai` / `xai` with that key) |
+| `POST /api/ingest` | Wearable / sensor uploads (future) | `INGEST_TOKEN` |
+
+All variables are listed in `server/.env.example`. In Vercel, set **Root Directory = `server`** for this project.

@@ -1,21 +1,24 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
 import Animated, { FadeIn, FadeInDown, FadeInUp } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { useApp } from '../../state';
 import { useT, fmtDate } from '../../i18n';
-import { predict, periods, pbacDay } from '../../lib/cycle';
+import { predict, periods, pbacDay, treatmentStats } from '../../lib/cycle';
 import { iso, daysBetween } from '../../lib/dates';
 import { sum } from '../../lib/mind';
 import { C, F, GRAD, shadow } from '../../theme';
 import { Button, Card, Muted, P, Page, Press, Scroll, MoodFace } from '../../components/ui';
 import { CycleRing } from '../../components/charts';
 import { Branch } from '../../components/Art';
+import { LangButton } from '../../components/LangButton';
 
 export default function Today() {
   const { store } = useApp();
   const { t, lang } = useT();
+  const { width } = useWindowDimensions();
+  const cardW = width >= 700 ? '23.6%' : '48.5%';
   const today = iso();
   const p = predict(store.profile, store.logs, today);
   const log = store.logs.find((l) => l.date === today);
@@ -29,6 +32,9 @@ export default function Today() {
   const h = new Date().getHours();
   const greet = h < 12 ? t('greet_morning') : h < 17 ? t('greet_afternoon') : t('greet_evening');
   const frac = p.cycleDay ? p.cycleDay / p.typical : 0;
+  const suppressed = store.profile.cycleMode === 'suppressed';
+  const tx = suppressed ? treatmentStats(store.profile, store.logs, today) : null;
+  const ringFrac = tx ? Math.max(0, (30 - tx.breakthrough30) / 30) : frac;
   const fd = (s: string | null) => (s ? fmtDate(lang.code, s, { day: 'numeric', month: 'long' }) : '');
 
   return (
@@ -42,6 +48,8 @@ export default function Today() {
               {store.profile.name ? `,\n${store.profile.name}` : ''}
             </Text>
           </View>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+          <LangButton />
           <Press onPress={() => router.push('/more')} style={s.menu} accessibilityLabel={t('more')}>
             <Svg width={22} height={22} viewBox="0 0 24 24">
               <Circle cx="5" cy="12" r="1.8" fill={C.brown} />
@@ -49,6 +57,7 @@ export default function Today() {
               <Circle cx="19" cy="12" r="1.8" fill={C.brown} />
             </Svg>
           </Press>
+          </View>
         </Animated.View>
 
         <Animated.View entering={FadeInUp.delay(150).duration(800)} style={{ alignItems: 'center', marginVertical: 10 }}>
@@ -58,8 +67,22 @@ export default function Today() {
           <View style={{ position: 'absolute', bottom: 0, right: -14, opacity: 0.6 }}>
             <Branch width={110} flip />
           </View>
-          <CycleRing frac={frac}>
-            {p.cycleDay ? (
+          <CycleRing frac={ringFrac}>
+            {tx ? (
+              <View style={{ alignItems: 'center', paddingHorizontal: 30 }}>
+                <Muted>{t('tx_mode')}</Muted>
+                {tx.dayOnTreatment !== null ? (
+                  <>
+                    <Animated.Text entering={FadeIn.delay(700).duration(900)} style={s.day}>
+                      {tx.dayOnTreatment}
+                    </Animated.Text>
+                    <Text style={s.phase}>{t('tx_day')}</Text>
+                  </>
+                ) : (
+                  <Text style={[s.phase, { textAlign: 'center', marginTop: 8 }]}>{t(`tx_k_${store.profile.treatment?.kind ?? 'other'}`)}</Text>
+                )}
+              </View>
+            ) : p.cycleDay ? (
               <View style={{ alignItems: 'center' }}>
                 <Muted>{t('cycle_day')}</Muted>
                 <Animated.Text entering={FadeIn.delay(700).duration(900)} style={s.day}>
@@ -76,7 +99,21 @@ export default function Today() {
           </CycleRing>
         </Animated.View>
 
-        {p.nextLikely && !p.onPeriod && (
+        {tx && (
+          <Animated.View entering={FadeInDown.delay(300)} style={[s.nextPill, tx.heavyRecent && { backgroundColor: '#F6DEDA' }]}>
+            <Text style={s.nextText}>
+              {tx.bleedingToday ? t('tx_bleed_today') : tx.bleedFreeDays !== null ? t('tx_bleed_free', { n: tx.bleedFreeDays }) : t('tx_none_yet')}
+              {' · '}
+              {t('tx_bt30', { n: tx.breakthrough30 })}
+            </Text>
+          </Animated.View>
+        )}
+        {tx && (
+          <Card tone={tx.heavyRecent ? 'rose' : 'beige'} delay={350}>
+            <P>{tx.heavyRecent ? t('tx_heavy') : t('tx_note')}</P>
+          </Card>
+        )}
+        {!tx && p.nextLikely && !p.onPeriod && (
           <Animated.View entering={FadeInDown.delay(300)} style={s.nextPill}>
             <Text style={s.nextText}>{p.phase === 'late' || p.nextLikely < today ? t('late_note') : p.variable ? t('next_range', { a: fd(p.nextEarliest), b: fd(p.nextLatest) }) : t('next_around', { date: fd(p.nextLikely) })}</Text>
           </Animated.View>
@@ -96,7 +133,7 @@ export default function Today() {
             { k: 'talk', title: t('q_talk'), sub: t('q_talk_sub'), colors: ['#FFFFFF', '#F4DCDD'] as const, go: () => router.push('/iraa'), icon: 'M4 12c0-4.4 3.6-8 8-8s8 3.6 8 8-3.6 8-8 8c-1.4 0-2.7-.3-3.8-1L4 20l1-3.8C4.4 15 4 13.5 4 12z' },
             { k: 'breathe', title: t('q_breathe'), sub: t('q_breathe_sub'), colors: ['#FFFFFF', '#EEE6DA'] as const, go: () => router.push('/calm'), icon: 'M12 4a8 8 0 100 16 8 8 0 000-16zm0 4a4 4 0 110 8 4 4 0 010-8z' },
           ].map((q, i) => (
-            <Animated.View key={q.k} entering={FadeInDown.delay(400 + i * 90).springify().damping(16)} style={{ width: '48.5%' }}>
+            <Animated.View key={q.k} entering={FadeInDown.delay(400 + i * 90).springify().damping(16)} style={{ width: cardW }}>
               <Press onPress={q.go} style={[s.qCard, shadow]} accessibilityLabel={q.title}>
                 <LinearGradient colors={q.colors} style={[StyleSheet.absoluteFill, { borderRadius: 24 }]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} />
                 <View style={s.qIcon}>

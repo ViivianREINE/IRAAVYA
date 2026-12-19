@@ -7,6 +7,23 @@ export interface Medication {
   startDate: string; // YYYY-MM-DD
   endDate?: string;
   watchMood: boolean; // include in the medication–mood watch
+  libId?: string; // id in the medicine library (src/lib/meds.ts)
+  effects?: import('./meds').Effect[]; // for medicines added by the person and looked up by AI
+  aiSummary?: string; // short AI explanation in the person's language (medicines not in the library)
+  aiSources?: string[]; // web sources the AI used
+  dose?: string;
+}
+
+/** Treatments that commonly stop periods (amenorrhoea is expected and usually the goal). */
+export const SUPPRESSING = ['dienogest', 'pill', 'iud', 'gnrh', 'other'] as const;
+export type Suppressing = (typeof SUPPRESSING)[number];
+
+/** 'cycle' = gets periods; 'suppressed' = periods stopped by treatment; 'irregular' = periods too unpredictable to forecast. */
+export type CycleMode = 'cycle' | 'suppressed' | 'irregular';
+
+export interface Treatment {
+  kind: Suppressing;
+  startDate: string; // YYYY-MM-DD
 }
 
 export interface Profile {
@@ -16,6 +33,8 @@ export interface Profile {
   usualPeriodDays: number;
   meds: Medication[];
   onboardedAt: string | null;
+  cycleMode?: CycleMode; // missing = 'cycle' (older saved data)
+  treatment?: Treatment | null;
 }
 
 /** Counts of products used today, by how soaked they were (PBAC, Higham 1990). */

@@ -1,6 +1,6 @@
 // Cycle maths. Predictions are shown as a range, not one date, because cycles in PCOS and
 // endometriosis often vary. When cycles vary a lot, the app says so instead of pretending.
-import type { DayLog, FlowCounts, Profile } from './types';
+import type { Suppressing, DayLog, FlowCounts, Profile } from './types';
 import { addDays, daysBetween, iso } from './dates';
 
 /** PBAC (Higham, O'Brien & Shaw 1990): a total of 100 or more per period suggests heavy menstrual bleeding (>80 ml). */
@@ -81,6 +81,11 @@ export interface Prediction {
 
 export function predict(profile: Profile, logs: DayLog[], today = iso()): Prediction {
   const ps = periods(logs);
+  if (profile.cycleMode === 'suppressed') {
+    // Periods are stopped by treatment: no cycle days, no forecasts.
+    const onPeriod = logs.some((l) => l.date === today && l.bleeding === 'period');
+    return { basedOn: 'none', typical: profile.usualCycleDays || 28, min: 0, max: 0, variable: false, nextEarliest: null, nextLatest: null, nextLikely: null, cycleDay: null, onPeriod, phase: 'unknown' };
+  }
   const lens = cycleLengths(ps).slice(-6);
   const last = ps[ps.length - 1];
   let typical = profile.usualCycleDays || 28;
@@ -93,7 +98,11 @@ export function predict(profile: Profile, logs: DayLog[], today = iso()): Predic
     max = Math.max(...lens);
     basedOn = 'history';
   }
-  const variable = max - min > 7;
+  const variable = max - min > 7 || profile.cycleMode === 'irregular';
+  if (profile.cycleMode === 'irregular' && lens.length < 2) {
+    min = Math.max(18, typical - 10);
+    max = typical + 15;
+  }
   if (!last) {
     return { basedOn: 'none', typical, min, max, variable, nextEarliest: null, nextLatest: null, nextLikely: null, cycleDay: null, onPeriod: false, phase: 'unknown' };
   }
@@ -127,4 +136,39 @@ export function phaseOn(date: string, ps: Period[]): 'period' | 'first half' | '
     }
   }
   return null;
+}
+
+/* ---------- treatment mode (periods stopped by dienogest, continuous pill, hormonal IUD, GnRH…) ---------- */
+
+export const TREATMENT_NAMES: Record<Suppressing, string> = {
+  dienogest: 'Dienogest (Dynogest / Visanne)',
+  pill: 'Continuous combined pill',
+  iud: 'Hormonal IUD (Mirena / LNG-IUS)',
+  gnrh: 'GnRH medicine (injection or tablets)',
+  other: 'Another treatment that stops periods',
+};
+export const treatmentLabel = (k: Suppressing) => TREATMENT_NAMES[k];
+
+export interface TreatmentStats {
+  dayOnTreatment: number | null;
+  bleedFreeDays: number | null; // days since the last logged bleeding or spotting (null = none logged since starting)
+  bleedingToday: boolean;
+  breakthrough30: number; // days with bleeding or spotting in the last 30 days
+  heavyRecent: boolean; // any 'period'-level bleeding in the last 7 days
+}
+
+export function treatmentStats(profile: Profile, logs: DayLog[], today = iso()): TreatmentStats {
+  const start = profile.treatment?.startDate ?? null;
+  const dayOnTreatment = start && start <= today ? daysBetween(start, today) + 1 : null;
+  const bleeds = logs.filter((l) => l.bleeding !== 'none' && (!start || l.date >= start) && l.date <= today).map((l) => l.date).sort();
+  const lastBleed = bleeds[bleeds.length - 1];
+  const since = addDays(today, -29);
+  const week = addDays(today, -6);
+  return {
+    dayOnTreatment,
+    bleedFreeDays: lastBleed ? daysBetween(lastBleed, today) : dayOnTreatment !== null ? dayOnTreatment - 1 : null,
+    bleedingToday: lastBleed === today,
+    breakthrough30: bleeds.filter((d) => d >= since).length,
+    heavyRecent: logs.some((l) => l.date >= week && l.date <= today && l.bleeding === 'period'),
+  };
 }

@@ -1,11 +1,14 @@
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
 import Animated, { FadeIn, FadeInDown, FadeInRight, FadeOutLeft } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { Condition, Medication, Profile } from '../lib/types';
+import type { Condition, CycleMode, Medication, Profile, Suppressing } from '../lib/types';
+import { SUPPRESSING } from '../lib/types';
 import { emptyLog } from '../lib/types';
-import { MOOD_WATCH_MEDS } from '../lib/mind';
+import { medForTreatment, treatmentKindFor } from '../lib/meds';
+import { MedPicker } from '../components/MedPicker';
+import { LangButton } from '../components/LangButton';
 import { addDays, iso, uid } from '../lib/dates';
 import { useApp } from '../state';
 import { LANGS, useT, fmtDate } from '../i18n';
@@ -20,6 +23,8 @@ export default function Onboarding() {
   const { t, lang } = useT();
   const { settings, setSettings, update, loadDemo } = useApp();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const langW = width >= 700 ? '32%' : '48%';
   const [step, setStep] = useState(0);
   const [name, setName] = useState('');
   const [conditions, setConditions] = useState<Condition[]>([]);
@@ -28,11 +33,30 @@ export default function Onboarding() {
   const [ago, setAgo] = useState<number | null>(null);
   const [meds, setMeds] = useState<Medication[]>([]);
   const [consent, setConsent] = useState(false);
+  const [cmode, setCmode] = useState<CycleMode>('cycle');
+  const [txKind, setTxKind] = useState<Suppressing>('dienogest');
+  const [txAgo, setTxAgo] = useState(30);
+  const [suggest, setSuggest] = useState<Medication | null>(null);
 
   const finish = () => {
-    const profile: Profile = { name: name.trim(), conditions, usualCycleDays: cycle, usualPeriodDays: plen, meds, onboardedAt: new Date().toISOString() };
+    const suppressed = cmode === 'suppressed';
+    const txStart = addDays(iso(), -txAgo);
+    let allMeds = meds;
+    // The treatment chosen in treatment mode is added to the medicine list so the mood watch includes it.
+    const m = suppressed ? medForTreatment(txKind, txStart) : null;
+    if (m && !meds.some((x) => (m.libId && x.libId === m.libId) || x.name === m.name)) allMeds = [...meds, m];
+    const profile: Profile = {
+      name: name.trim(),
+      conditions,
+      usualCycleDays: cycle,
+      usualPeriodDays: plen,
+      meds: allMeds,
+      onboardedAt: new Date().toISOString(),
+      cycleMode: cmode,
+      treatment: suppressed ? { kind: txKind, startDate: txStart } : null,
+    };
     const logs = [];
-    if (ago !== null) {
+    if (ago !== null && !suppressed) {
       const start = addDays(iso(), -ago);
       for (let i = 0; i < plen; i++) {
         const d = addDays(start, i);
@@ -42,11 +66,6 @@ export default function Onboarding() {
     }
     update({ profile, logs, relief: [], checks: [] });
     router.replace('/');
-  };
-
-  const toggleMed = (m: (typeof MOOD_WATCH_MEDS)[number]) => {
-    if (meds.find((x) => x.name === m.name)) setMeds(meds.filter((x) => x.name !== m.name));
-    else setMeds([...meds, { id: uid(), name: m.name, kind: m.kind, startDate: iso(), watchMood: m.kind !== 'painkiller' }]);
   };
 
   const body = [
@@ -81,7 +100,7 @@ export default function Onboarding() {
         {LANGS.map((l, i) => {
           const on = settings.lang === l.code;
           return (
-            <Animated.View key={l.code} entering={FadeInDown.delay(i * 35).duration(420)} style={{ width: '48%' }}>
+            <Animated.View key={l.code} entering={FadeInDown.delay(i * 35).duration(420)} style={{ width: langW }}>
               <Press onPress={() => setSettings({ lang: l.code })} style={[s.langCard, on && s.langOn]} role="radio" selected={on} accessibilityLabel={l.english}>
                 <Text style={[s.langNative, on && { color: '#fff' }]}>{l.native}</Text>
                 <Text style={[s.langEn, on && { color: '#FBEDEA' }]}>{l.english}</Text>
@@ -99,65 +118,94 @@ export default function Onboarding() {
       <Muted style={{ marginBottom: 12 }}>{t('track_hint')}</Muted>
       <Chips options={CONDS} value={conditions} onChange={setConditions} label={(c) => t(`c_${c}`)} />
     </View>,
-    // 3 cycle
+    // 3 cycle / treatment
     <View key="c">
-      <H1>{t('cycle_title')}</H1>
-      <Muted style={{ marginBottom: 10 }}>{t('cycle_hint')}</Muted>
-      <View style={s.panel}>
-        <Stepper label={`${t('cycle_len')}: ${cycle}`} value={cycle} onChange={(v) => setCycle(Math.min(90, Math.max(18, v)))} />
-        <Stepper label={`${t('period_len')}: ${plen}`} value={plen} onChange={(v) => setPlen(Math.min(14, Math.max(1, v)))} />
+      <H1>{t('tx_q')}</H1>
+      <Muted style={{ marginBottom: 12 }}>{t('tx_sub')}</Muted>
+      <View style={{ gap: 8 }}>
+        {(['cycle', 'suppressed', 'irregular'] as const).map((m) => (
+          <Press key={m} onPress={() => setCmode(m)} style={[s.med, cmode === m && s.medOn]} role="radio" selected={cmode === m}>
+            <Text style={[s.medName, cmode === m && { color: C.roseDeep }]}>{t(m === 'cycle' ? 'tx_cycle' : m === 'suppressed' ? 'tx_suppressed' : 'tx_irregular')}</Text>
+          </Press>
+        ))}
       </View>
-      {cycle > 35 && (
-        <Animated.View entering={FadeIn} style={s.note}>
-          <P>{t('long_cycle_note')}</P>
+      {cmode === 'suppressed' ? (
+        <Animated.View entering={FadeIn}>
+          <H2 style={{ marginTop: 24 }}>{t('tx_which')}</H2>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
+            {SUPPRESSING.map((k) => (
+              <Press key={k} onPress={() => setTxKind(k)} style={[s.agoChip, txKind === k && s.dayOn]} role="radio" selected={txKind === k}>
+                <Text style={[s.agoText, txKind === k && { color: '#fff' }]}>{t(`tx_k_${k}`)}</Text>
+              </Press>
+            ))}
+          </View>
+          <H2 style={{ marginTop: 22 }}>{t('tx_started')}</H2>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
+            {[7, 30, 60, 90, 180, 365].map((a) => (
+              <Press key={a} onPress={() => setTxAgo(a)} style={[s.agoChip, txAgo === a && s.dayOn]} role="radio" selected={txAgo === a}>
+                <Text style={[s.agoText, txAgo === a && { color: '#fff' }]}>{t('days_ago', { n: a })}</Text>
+              </Press>
+            ))}
+          </View>
+          <View style={s.note}>
+            <P>{t('tx_no_predict')}</P>
+            <Muted style={{ marginTop: 6 }}>{t('tx_note')}</Muted>
+          </View>
+        </Animated.View>
+      ) : (
+        <Animated.View entering={FadeIn}>
+          <H2 style={{ marginTop: 24 }}>{t('cycle_title')}</H2>
+          <Muted style={{ marginBottom: 10 }}>{t('cycle_hint')}</Muted>
+          <View style={s.panel}>
+            <Stepper label={`${t('cycle_len')}: ${cycle}`} value={cycle} onChange={(v) => setCycle(Math.min(90, Math.max(18, v)))} />
+            <Stepper label={`${t('period_len')}: ${plen}`} value={plen} onChange={(v) => setPlen(Math.min(14, Math.max(1, v)))} />
+          </View>
+          {(cycle > 35 || cmode === 'irregular') && (
+            <Animated.View entering={FadeIn} style={s.note}>
+              <P>{cmode === 'irregular' ? t('irr_note') : t('long_cycle_note')}</P>
+            </Animated.View>
+          )}
+          <H2 style={{ marginTop: 24 }}>{t('last_start')}</H2>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 12 }}>
+            {Array.from({ length: 60 }, (_, i) => i).map((i) => {
+              const d = addDays(iso(), -i);
+              const on = ago === i;
+              return (
+                <Press key={i} onPress={() => setAgo(i)} style={[s.dayChip, on && s.dayOn]} role="radio" selected={on}>
+                  <Text style={[s.dayTop, on && { color: '#fff' }]}>{fmtDate(lang.code, d, { weekday: 'short' })}</Text>
+                  <Text style={[s.dayNum, on && { color: '#fff' }]}>{fmtDate(lang.code, d, { day: 'numeric' })}</Text>
+                  <Text style={[s.dayTop, on && { color: '#fff' }]}>{fmtDate(lang.code, d, { month: 'short' })}</Text>
+                </Press>
+              );
+            })}
+          </ScrollView>
+          <Press onPress={() => setAgo(null)} role="radio" selected={ago === null}>
+            <Muted style={{ textDecorationLine: ago === null ? 'none' : 'underline', color: ago === null ? C.roseDeep : C.muted }}>{t('not_sure')}</Muted>
+          </Press>
         </Animated.View>
       )}
-      <H2 style={{ marginTop: 24 }}>{t('last_start')}</H2>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 12 }}>
-        {Array.from({ length: 60 }, (_, i) => i).map((i) => {
-          const d = addDays(iso(), -i);
-          const on = ago === i;
-          return (
-            <Press key={i} onPress={() => setAgo(i)} style={[s.dayChip, on && s.dayOn]} role="radio" selected={on}>
-              <Text style={[s.dayTop, on && { color: '#fff' }]}>{fmtDate(lang.code, d, { weekday: 'short' })}</Text>
-              <Text style={[s.dayNum, on && { color: '#fff' }]}>{fmtDate(lang.code, d, { day: 'numeric' })}</Text>
-              <Text style={[s.dayTop, on && { color: '#fff' }]}>{fmtDate(lang.code, d, { month: 'short' })}</Text>
-            </Press>
-          );
-        })}
-      </ScrollView>
-      <Press onPress={() => setAgo(null)}>
-        <Muted style={{ textDecorationLine: ago === null ? 'none' : 'underline' }}>{t('not_sure')}</Muted>
-      </Press>
     </View>,
     // 4 meds
     <View key="m">
       <H1>{t('meds_title')}</H1>
       <Muted style={{ marginBottom: 14 }}>{t('meds_hint')}</Muted>
-      {MOOD_WATCH_MEDS.map((m, i) => {
-        const sel = meds.find((x) => x.name === m.name);
-        return (
-          <Animated.View key={m.name} entering={FadeInDown.delay(i * 60)}>
-            <Press onPress={() => toggleMed(m)} style={[s.med, sel && s.medOn]} role="checkbox" selected={!!sel}>
-              <Text style={s.medName}>{m.name}</Text>
-            </Press>
-            {sel && (
-              <Animated.View entering={FadeIn} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 10, marginLeft: 6 }}>
-                <Muted style={{ width: '100%' }}>{t('started_when')}:</Muted>
-                {MED_AGO.map((a) => {
-                  const d = addDays(iso(), -a);
-                  const on = sel.startDate === d;
-                  return (
-                    <Press key={a} onPress={() => setMeds(meds.map((x) => (x.id === sel.id ? { ...x, startDate: d } : x)))} style={[s.agoChip, on && s.dayOn]}>
-                      <Text style={[s.agoText, on && { color: '#fff' }]}>{a === 0 ? t('today') : t('days_ago', { n: a })}</Text>
-                    </Press>
-                  );
-                })}
-              </Animated.View>
-            )}
-          </Animated.View>
-        );
-      })}
+      {suggest && cmode !== 'suppressed' && (
+        <Animated.View entering={FadeInDown} style={[s.note, { marginBottom: 12 }]}>
+          <P>{t('med_switch_q', { name: suggest.name })}</P>
+          <View style={{ marginTop: 10 }}>
+            <Button
+              small
+              label={t('med_switch')}
+              onPress={() => {
+                setCmode('suppressed');
+                setTxKind(treatmentKindFor(suggest));
+                setSuggest(null);
+              }}
+            />
+          </View>
+        </Animated.View>
+      )}
+      <MedPicker meds={meds} onChange={setMeds} onSuggestTreatment={(md) => setSuggest(md)} />
     </View>,
     // 5 consent
     <View key="k">
@@ -179,6 +227,10 @@ export default function Onboarding() {
 
   return (
     <Page>
+      <View style={s.topRow}>
+        <View style={{ flex: 1 }} />
+        <LangButton />
+      </View>
       {step > 0 && (
         <View style={s.progress}>
           {[1, 2, 3, 4, 5].map((i) => (
@@ -224,6 +276,7 @@ const s = StyleSheet.create({
   feature: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 7 },
   featureDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: C.pinkDeep },
   nav: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 22, paddingTop: 10, gap: 10 },
+  topRow: { flexDirection: 'row', paddingHorizontal: 22, paddingTop: 8 },
   progress: { flexDirection: 'row', gap: 6, paddingHorizontal: 22, paddingTop: 12 },
   progBar: { flex: 1, height: 4, borderRadius: 2, backgroundColor: C.line },
   langGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 },
