@@ -39,7 +39,20 @@ export async function lookupMedicine(name: string, language: string, startDate =
       });
       clearTimeout(timer);
       if (r.ok) {
-        const j = (await r.json()) as { recognised: boolean; generic: string; effects: Effect[]; kind: Medication['kind']; summary: string; seekHelp: string; sources: string[] };
+        const j = (await r.json()) as { verified?: boolean; recognised: boolean; generic: string; effects: Effect[]; kind: Medication['kind']; summary: string; seekHelp: string; sources: string[] };
+        if (j.verified === false) throw new Error('unverified'); // no live search happened: do not trust it
+        // If the AI identified a medicine that is in the curated library, trust the library's checked effects.
+        const known = j.recognised ? matchMed(j.generic) : null;
+        if (known) {
+          return {
+            from: 'library',
+            info: known,
+            recognised: true,
+            summary: j.summary,
+            sources: j.sources,
+            med: { id: uid(), name: `${clean} (${known.name})`, libId: known.id, kind: known.kind, startDate, watchMood: known.effects.includes('mood') || known.effects.includes('impulse') || known.kind === 'hormonal', aiSummary: [j.summary, j.seekHelp].filter(Boolean).join(' '), aiSources: j.sources },
+          };
+        }
         const label = j.recognised && j.generic && j.generic.toLowerCase() !== clean.toLowerCase() ? `${clean} (${j.generic})` : clean;
         return {
           from: 'ai',

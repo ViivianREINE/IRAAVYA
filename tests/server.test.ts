@@ -43,7 +43,7 @@ test('medicine lookup returns validated effects and sources', async () => {
   const { default: med } = await import('../server/api/medicine.js');
   mockReply(
     '```json\n{"recognised":true,"generic":"Ulipristal","brands":["Esmya"],"drugClass":"SPRM","usedFor":["fibroids"],"effects":["may_stop","mood","made_up"],"kind":"hormonal","summary":"x","seekHelp":"y","sources":["https://www.ema.europa.eu/a"]}\n```',
-    [{ search_results: { results: [{ url: 'https://dailymed.nlm.nih.gov/b' }] } }],
+    [{ type: 'browser_search', name: 'browser.search', output: 'L4: 【0†Esmya EPAR†www.ema.europa.eu】 see https://dailymed.nlm.nih.gov/b' }],
   );
   const r = mkRes();
   await med(req({ name: 'Esmya', language: 'English' }), r);
@@ -52,7 +52,44 @@ test('medicine lookup returns validated effects and sources', async () => {
   assert.deepEqual(b.effects, ['may_stop', 'mood']);
   assert.equal(b.kind, 'hormonal');
   assert.ok(b.sources.includes('https://dailymed.nlm.nih.gov/b'));
-  assert.equal(lastBody.model, 'groq/compound');
+  assert.equal(lastBody.model, 'openai/gpt-oss-120b');
+  assert.deepEqual(lastBody.tools, [{ type: 'browser_search' }]);
+  assert.ok(b.sources.includes('https://www.ema.europa.eu'));
+  assert.equal((r.body as { verified: boolean }).verified, true);
+});
+
+test('medicine answer without a real web search is marked unverified', async () => {
+  const { default: med } = await import('../server/api/medicine.js');
+  mockReply('{"recognised":true,"generic":"Guess","effects":["mood"],"kind":"hormonal","summary":"made up"}');
+  const r = mkRes();
+  await med(req({ name: 'Zzzmed', language: 'English' }), r);
+  const b = r.body as { verified: boolean; effects: string[]; summary: string };
+  assert.equal(b.verified, false);
+  assert.deepEqual(b.effects, []);
+  assert.equal(b.summary, '');
+});
+
+test('chat strips markdown and citation markers', async () => {
+  const { default: chat } = await import('../server/api/chat.js');
+  mockReply('Use a **heat pad**【1†L2-L3】 for 15 minutes.\n* Rest');
+  const r = mkRes();
+  await chat(req({ messages: [{ role: 'user', content: 'cramps' }] }), r);
+  assert.equal((r.body as { reply: string }).reply, 'Use a heat pad for 15 minutes.\n• Rest');
+});
+
+test('busy primary model falls back to gpt-oss-20b; non-hormonal tags are cleaned', async () => {
+  const { default: med } = await import('../server/api/medicine.js');
+  const models: string[] = [];
+  globalThis.fetch = (async (_u: string, init: { body: string }) => {
+    const b = JSON.parse(init.body);
+    models.push(b.model);
+    if (b.model === 'openai/gpt-oss-120b') return { ok: false, status: 429, text: async () => 'rate limit', json: async () => ({}) };
+    return { ok: true, status: 200, text: async () => '', json: async () => ({ choices: [{ message: { content: '{"recognised":true,"generic":"tranexamic acid","effects":["may_stop","clot","gi","bone"],"kind":"other","summary":"s"}', executed_tools: [{ type: 'browser_search' }] } }] }) };
+  }) as unknown as typeof fetch;
+  const r = mkRes();
+  await med(req({ name: 'Tranexa', language: 'English' }), r);
+  assert.deepEqual(models, ['openai/gpt-oss-120b', 'openai/gpt-oss-20b']);
+  assert.deepEqual((r.body as { effects: string[] }).effects, ['clot', 'gi']);
 });
 
 test('rate limit and ingest auth', async () => {

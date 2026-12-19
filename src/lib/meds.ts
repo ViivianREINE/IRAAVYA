@@ -90,6 +90,7 @@ export const MEDS: MedInfo[] = [
 
   // ---- Heavy bleeding and anaemia ----
   m('txa', 'Tranexamic acid', ['Pause', 'Trapic', 'Lysteda', 'Cyklokapron'], 'bleeding', 'other', ['lighter', 'clot', 'gi']),
+  m('ulipristal', 'Ulipristal acetate (for fibroids)', ['Esmya', 'Fibristal', 'Ulipris'], 'bleeding', 'hormonal', ['may_stop', 'flushes', 'preg']),
   m('iron', 'Iron tablets or injection', ['Orofer', 'Livogen', 'Autrin', 'Ferinject'], 'bleeding', 'other', ['gi']),
 
   // ---- Other medicines often used alongside ----

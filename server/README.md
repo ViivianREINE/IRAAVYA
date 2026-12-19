@@ -1,26 +1,20 @@
-# IRAAVYA companion server
+# IRAAVYA server
 
-A single serverless function that lets the app's companion, Iraa, answer with Claude while keeping the API key off the phone.
+Serverless functions on Vercel. They keep the AI key off the phone and the website.
 
-## Deploy (free tier is enough to start)
+| Endpoint | Purpose |
+|---|---|
+| `GET /api/health` | Shows whether the server is configured (never shows keys) |
+| `POST /api/chat` | Typed answers from Iraa in the user's language; flags crisis replies |
+| `POST /api/medicine` | Looks up a medicine the user added with a live web search (Groq `gpt-oss-120b` browser search), returning effects, a summary in her language, warning signs and sources. Answers that were not backed by a real search are marked `verified: false` and the app does not show them |
+| `POST /api/ingest` | Wearable / sensor uploads (future; needs `INGEST_TOKEN`) |
 
-1. Create an Anthropic API key at console.anthropic.com (Settings → API keys).
-2. In Vercel: **Add New → Project**, import this repository, and set **Root Directory** to `server`.
-3. In the project's **Settings → Environment Variables**, add `AI_PROVIDER` = `groq` and `GROQ_API_KEY` = your key (free at console.groq.com). See `server/.env.example` for the optional settings.
-4. Deploy. Your endpoint is `https://<project>.vercel.app/api/chat`.
-5. In the app, put that URL in `app.json` → `expo.extra.chatUrl` (or set `EXPO_PUBLIC_CHAT_URL` in EAS environment variables) and rebuild.
+## Deploy
 
-Without a server the app still works: Iraa answers from a built-in offline knowledge base and always shows crisis help.
+1. In Vercel, go to **Add New → Project**, import the repo, and set **Root Directory** to `server`.
+2. Add the environment variables from `server/.env.example`. The required ones are `AI_PROVIDER=groq` and `GROQ_API_KEY`.
+3. Deploy, then open `/api/health`. It should show `"aiReady": true`.
 
-## Privacy
-The function stores nothing. It forwards the last 12 messages, the chosen language and, only if the user switched it on, a short anonymous 14-day summary.
+Guards: a per-visitor rate limit, input size caps, and `ALLOWED_ORIGINS` (browser origin allowlist; phone apps are always allowed).
 
-## Endpoints
-
-| Endpoint | Purpose | Needs |
-|---|---|---|
-| `POST /api/chat` | Typed answers from Iraa | `ANTHROPIC_API_KEY` |
-| `POST /api/medicine` | Researches a medicine the user added (AI + live web search) and returns effects, a summary in her language, warning signs and sources | `ANTHROPIC_API_KEY` (or `AI_PROVIDER=openai` / `xai` with that key) |
-| `POST /api/ingest` | Wearable / sensor uploads (future) | `INGEST_TOKEN` |
-
-All variables are listed in `server/.env.example`. In Vercel, set **Root Directory = `server`** for this project.
+Privacy: nothing is stored. Chat forwards the last 12 messages, the language and, only if the user switched it on, a short anonymous 14-day summary. Medicine lookup sends only the medicine name and language.

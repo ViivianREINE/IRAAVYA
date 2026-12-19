@@ -1,10 +1,10 @@
 // POST /api/chat  { language, summary, messages:[{role, content}] }  ->  { reply, crisis }
-// Needs the environment variable ANTHROPIC_API_KEY (set it in your Vercel project settings, never in the app).
-import { ask, guard, providerReady } from '../lib/llm.js';
+// Needs AI_PROVIDER + its key (default groq: GROQ_API_KEY) in the Vercel project settings, never in the app.
+import { ask, guard, providerReady, tidy } from '../lib/llm.js';
 
 const SYSTEM = (language, summary) => `You are Iraa, the gentle companion inside IRAAVYA, an app for women living with endometriosis, adenomyosis, PCOS and PCOD, mostly in India.
 
-Voice: warm, calm, respectful, like a kind older sister who knows women's health well. Short paragraphs, plain words, no medical jargon without explaining it. Reply in ${language}. Keep replies under 140 words unless asked for more. No markdown headings; simple sentences that sound natural when read aloud.
+Voice: warm, calm, respectful, like a kind older sister who knows women's health well. Short paragraphs, plain words, no medical jargon without explaining it. Reply in ${language}. Keep replies under 140 words unless asked for more. No markdown at all (no bold, no headings, no bullet symbols); simple sentences that sound natural when read aloud.
 
 What you do: explain symptoms, conditions, tests and treatments in general terms; help her describe symptoms to a doctor; suggest gentle self-care (heat, rest, movement, sleep, food patterns, breathing); encourage using the app's PBAC bleeding chart, pain-relief before/after log, mood check-in and doctor report; validate feelings.
 
@@ -32,12 +32,13 @@ export default async function handler(req, res) {
 
   try {
     const out = await ask({ system: SYSTEM(String(language).slice(0, 40), summary ? String(summary).slice(0, 1500) : null), messages: clean, maxTokens: 900 });
-    let reply = out.text;
+    let reply = tidy(out.text);
     if (!reply) return res.status(502).json({ error: 'Empty AI reply' });
     const crisis = reply.startsWith('[CRISIS]');
     reply = reply.replace(/^\[CRISIS\]\s*/, '');
     return res.status(200).json({ reply, crisis });
   } catch (e) {
+    if (e && e.status === 429) return res.status(429).json({ error: 'Iraa is busy, please try again in a minute' });
     return res.status(502).json({ error: 'AI service error' });
   }
 }

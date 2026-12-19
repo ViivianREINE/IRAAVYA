@@ -1,7 +1,7 @@
 // One helper for every AI call the server makes. Keys come only from server environment variables.
 // AI_PROVIDER: "groq" (default, free tier), "anthropic", "openai" or "xai".
-//   groq:      chat with GROQ_MODEL (default openai/gpt-oss-120b); research with GROQ_SEARCH_MODEL
-//              (default groq/compound, which searches the web live), falling back to the chat model.
+//   groq:      GROQ_MODEL (default openai/gpt-oss-120b). Research uses Groq's built-in browser_search tool
+//              on that model, so answers come from live web pages; `searched` says whether a search really ran.
 //   anthropic: Claude with the Anthropic web search tool.
 const PROVIDER = (process.env.AI_PROVIDER || 'groq').toLowerCase();
 
@@ -20,31 +20,43 @@ export function providerReady() {
   return !!OPENAI_COMPAT[PROVIDER]?.key();
 }
 
-const urlsIn = (v) => [...new Set((JSON.stringify(v ?? '').match(/https?:\/\/[^\s"'\\)<>]+/g) || []))].slice(0, 8);
+// URLs in tool output: full links, plus the 【n†title†domain】 markers browser_search uses.
+const urlsIn = (v) => {
+  const s = JSON.stringify(v ?? '');
+  const full = s.match(/https?:\/\/[^\s"'\\)<>\]】]+/g) || [];
+  const marked = [...s.matchAll(/†([a-z0-9.-]+\.[a-z]{2,})】/gi)].map((m) => `https://${m[1]}`);
+  return [...new Set([...full, ...marked])].filter((u) => !/exa\.ai\/search|api\.groq\.com/.test(u)).slice(0, 8);
+};
+/** Remove markdown emphasis and browser citation markers so text reads cleanly and aloud. */
+export const tidy = (t) => String(t ?? '').replace(/【[^】]*】/g, '').replace(/\*\*(.+?)\*\*/g, '$1').replace(/^#+\s*/gm, '').replace(/^\s*[*-]\s+/gm, '• ').trim();
 
 async function openaiCompat({ system, messages, maxTokens, webSearch }) {
   const p = OPENAI_COMPAT[PROVIDER];
-  const call = async (model) => {
+  // Groq free tier limits tokens per minute per model, so a busy primary model falls back to a second one.
+  const models = [p.model(), ...(PROVIDER === 'groq' ? [process.env.GROQ_FALLBACK_MODEL || 'openai/gpt-oss-20b'] : [])];
+  let lastErr = null;
+  for (const model of [...new Set(models)]) {
     const body = { model, max_completion_tokens: maxTokens, messages: [{ role: 'system', content: system }, ...messages] };
-    if (PROVIDER === 'groq' && /gpt-oss/.test(model)) body.reasoning_effort = 'low';
+    if (PROVIDER === 'groq' && /gpt-oss/.test(model)) body.reasoning_effort = webSearch ? 'medium' : 'low';
+    if (PROVIDER === 'groq' && webSearch) {
+      body.tools = [{ type: 'browser_search' }];
+      body.tool_choice = 'required';
+    }
     const r = await fetch(p.url, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${p.key()}` }, body: JSON.stringify(body) });
     if (!r.ok) {
       const t = await r.text().catch(() => '');
-      throw new Error(`${PROVIDER} ${r.status} ${t.slice(0, 160)}`);
+      console.error(`[ai] ${PROVIDER} ${model} ${r.status} ${t.slice(0, 200)}`);
+      lastErr = new Error(`${PROVIDER} ${r.status}`);
+      lastErr.status = r.status;
+      if (r.status === 429 || r.status >= 500) continue; // try the fallback model
+      throw lastErr;
     }
     const j = await r.json();
     const msg = j.choices?.[0]?.message ?? {};
-    return { text: String(msg.content ?? '').trim(), sources: webSearch ? urlsIn(msg.executed_tools) : [] };
-  };
-  if (PROVIDER === 'groq' && webSearch) {
-    try {
-      const out = await call(process.env.GROQ_SEARCH_MODEL || 'groq/compound');
-      if (out.text) return out;
-    } catch {
-      /* compound unavailable on this key or rate-limited: answer from the chat model */
-    }
+    const tools = Array.isArray(msg.executed_tools) ? msg.executed_tools : [];
+    return { text: String(msg.content ?? '').trim(), sources: webSearch ? urlsIn(tools) : [], searched: tools.some((x) => /search/.test(String(x.type || x.name))), model };
   }
-  return call(p.model());
+  throw lastErr ?? new Error('AI unavailable');
 }
 
 async function anthropic({ system, messages, maxTokens, webSearch }) {
@@ -62,7 +74,8 @@ async function anthropic({ system, messages, maxTokens, webSearch }) {
   if (!r.ok) throw new Error(`anthropic ${r.status}`);
   const j = await r.json();
   const parts = j.content || [];
-  return { text: parts.filter((c) => c.type === 'text').map((c) => c.text).join('\n').trim(), sources: webSearch ? urlsIn(parts.filter((c) => c.type !== 'text' || c.citations)) : [] };
+  const sources = webSearch ? urlsIn(parts.filter((c) => c.type !== 'text' || c.citations)) : [];
+  return { text: parts.filter((c) => c.type === 'text').map((c) => c.text).join('\n').trim(), sources, searched: parts.some((c) => c.type === 'web_search_tool_result') };
 }
 
 /** Ask the model. Pass either `user` (one message) or `messages` (a conversation). */
