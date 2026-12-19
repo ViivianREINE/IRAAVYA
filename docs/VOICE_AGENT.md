@@ -1,12 +1,12 @@
 # Iraa voice agent (Vapi)
 
-Iraa is a real-time voice AI agent. Live speech recognition (Azure Speech through Vapi) feeds Claude as the brain. Iraa answers in an ElevenLabs voice, and the person can interrupt her at any time. She runs on Android, iPhone and the website with one code path:
+Iraa is a real-time voice AI agent. Live speech recognition (Azure Speech through Vapi) feeds an open model on Groq (`openai/gpt-oss-120b`) as the brain. Iraa answers in an ElevenLabs voice, and the person can interrupt her at any time. She runs on Android, iPhone and the website with one code path:
 
 ```
 App screen (src/app/(tabs)/iraa.tsx)
   └─ <VoiceAgent>  native: hidden WebView   |  web: hidden iframe
         └─ voice bridge page (src/voice/bridgeHtml.generated.ts = @vapi-ai/web bundled)
-              └─ Vapi  ──  Azure STT (per language)  ──  Claude  ──  ElevenLabs TTS
+              └─ Vapi  ──  Azure STT (per language)  ──  Groq LLM  ──  ElevenLabs TTS
 ```
 
 It works in Expo Go, development builds and store builds. No extra native module is needed.

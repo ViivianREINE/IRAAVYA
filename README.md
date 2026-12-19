@@ -19,11 +19,11 @@ Built with React Native and Expo (TypeScript). One codebase ships to **Android (
 | Mood | Daily mood faces + emotions, energy, sleep; **weekly PHQ-9 + GAD-7** | Validated, free-to-use screeners |
 | Medicine–mood watch | Mood 21 days before vs up to 60 days after starting dienogest, cabergoline, pills, GnRH drugs, etc., plus PHQ-9 change | Depressed mood is a listed effect of progestins; cabergoline lists depression and impulse-control problems |
 | Safety | PHQ-9 item 9 > 0 or severe score → immediate Tele-MANAS 14416 / 1-800-891-4416 / 112 card; crisis language detected **on the phone** in English and Indian languages before anything is sent | Safety pathway independent of the internet |
-| Iraa voice agent | Real-time voice AI (Vapi: Azure speech recognition → Claude → ElevenLabs voice), interruptible, live captions, in the chosen language. **Acts in the app by voice**: logs pain, bleeding, mood and symptoms, adds medicines, switches treatment mode, logs relief, opens screens | Someone in pain should not have to type |
+| Iraa voice agent | Real-time voice AI (Vapi: Azure speech recognition → Groq-hosted gpt-oss-120b → ElevenLabs voice), interruptible, live captions, in the chosen language. **Acts in the app by voice**: logs pain, bleeding, mood and symptoms, adds medicines, switches treatment mode, logs relief, opens screens | Someone in pain should not have to type |
 | Iraa typed chat | Text chat with offline answers and crisis detection, online answers through the IRAAVYA server | Quiet places, low bandwidth |
 | Treatment mode | For people whose periods are stopped by dienogest, a continuous pill, a hormonal IUD or GnRH medicines: no cycle predictions; day on treatment, bleed-free days, breakthrough bleeding in the last 30 days, heavy-bleeding warning | Amenorrhoea is expected on these treatments; a cycle tracker would be wrong |
 | Medicine library | About 50 medicines for endometriosis, adenomyosis, PCOS/PCOD, pain, heavy bleeding and prolactin, with Indian and global brands and effect flags (stops periods, mood, impulse, bone, clot, pregnancy, dependence) | The app adapts to what she actually takes |
-| Your own medicine | Any medicine not in the list is researched by AI with live web search of official labels and guidelines (Claude by default; OpenAI or Grok configurable). Returns effects, a summary in her language, warning signs and sources; the app adapts. Offline: saved with mood watch on | Covers every brand and generic |
+| Your own medicine | Any medicine not in the list is researched by AI with live web search of official labels and guidelines (Groq `compound` by default; Claude, OpenAI or Grok configurable). Returns effects, a summary in her language, warning signs and sources; the app adapts. Offline: saved with mood watch on | Covers every brand and generic |
 | Devices (ready for wearables) | Smartwatch, smart ring and IRAAVYA belly patch slots, a common reading format, provider interface, demo device with live readings, and `/api/ingest` for remote upload | Sensor integration plugs in without redesign |
 | Calm corner | Animated slow / box breathing, 5-4-3-2-1 grounding, kind words for flares | Non-drug support during pain and anxiety |
 | Doctor report | One-page PDF (pain, PBAC table, medicine–mood table, PHQ-9/GAD-7, relief ranking) via the Android share sheet | Makes a 7-minute appointment count |
@@ -81,13 +81,18 @@ The whole app runs in Expo Go, including the Vapi voice agent. The only thing th
 | App | `EXPO_PUBLIC_VAPI_ASSISTANT_ID` | For the voice agent | Printed by `npm run vapi:setup` |
 | Laptop only | `VAPI_PRIVATE_KEY` | To run `npm run vapi:setup` | dashboard.vapi.ai → API Keys → Private key. Never put it in EAS or the app |
 | Laptop only | `IRAA_VOICE_ID`, `IRAA_VOICE_LLM`, `VAPI_HIPAA` | Optional | ElevenLabs voice, voice model, HIPAA mode |
-| Server (Vercel) | `ANTHROPIC_API_KEY` | Yes | console.anthropic.com → API Keys |
-| Server | `AI_PROVIDER`, `AI_MODEL`, `OPENAI_API_KEY`, `XAI_API_KEY` | Optional | Switch medicine research to OpenAI or Grok |
+| Server (Vercel) | `AI_PROVIDER=groq`, `GROQ_API_KEY` | Yes | console.groq.com → API Keys (free tier) |
+| Server | `ALLOWED_ORIGINS` | Recommended | Your website URL(s), comma-separated; phone apps are always allowed |
+| Server | `GROQ_MODEL`, `GROQ_SEARCH_MODEL`, `RATE_LIMIT_PER_MIN` | Optional | Defaults: `openai/gpt-oss-120b`, `groq/compound`, 20 |
+| Server | `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` / `XAI_API_KEY` + `AI_MODEL` | Optional | Only if you switch `AI_PROVIDER` |
 | Server | `INGEST_TOKEN` | Later | Long random string for wearable uploads |
 
 Full comments are in [`.env.example`](.env.example) and [`server/.env.example`](server/.env.example). Voice setup: **[docs/VOICE_AGENT.md](docs/VOICE_AGENT.md)**.
 
 ## Build and release
+
+**Free launch path (website for everyone + Android APK):** [docs/DEPLOY_FREE.md](docs/DEPLOY_FREE.md)
+
 
 - **Android:** [docs/PLAY_STORE_RELEASE.md](docs/PLAY_STORE_RELEASE.md). Run `npm run build:apk` to test and `npm run build:aab` for the Play Store.
 - **iPhone / iPad:** run `npm run build:ios` (needs an Apple Developer account, US$99/year), then `npm run submit:ios`.

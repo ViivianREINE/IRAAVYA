@@ -70,6 +70,9 @@ export const VoiceAgent = forwardRef<VoiceHandle, VoiceAgentProps>(function Voic
         allowsInlineMediaPlayback
         mediaCapturePermissionGrantType="grant"
         onMessage={onMessage}
+        // The bridge page never navigates; block any other page from loading inside the hidden WebView.
+        onShouldStartLoadWithRequest={(r: { url: string }) => r.url === 'about:blank' || r.url.startsWith('https://iraavya.app/') || r.url.startsWith('data:')}
+        setSupportMultipleWindows={false}
         style={{ width: 2, height: 2, backgroundColor: 'transparent' }}
       />
     </View>

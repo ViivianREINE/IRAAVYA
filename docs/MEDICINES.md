@@ -20,7 +20,7 @@
 When someone types or says a medicine the library doesn't know:
 
 1. The app sends only the name and language to `POST /api/medicine`.
-2. The server asks the configured AI (`AI_PROVIDER`: Claude with live web search by default, or OpenAI, or xAI Grok). The AI is told to identify the medicine from official labels and guidelines and return strict JSON: effects, a plain-language summary in the user's language, when to contact a doctor, and source URLs.
+2. The server asks the configured AI (`AI_PROVIDER`: Groq by default, using `groq/compound` which searches the web live; or Anthropic Claude, OpenAI or xAI Grok). The AI is told to identify the medicine from official labels and guidelines and return strict JSON: effects, a plain-language summary in the user's language, when to contact a doctor, and source URLs.
 3. The app keeps the sources, shows them under the medicine, and applies the same effect rules as above.
 4. If the lookup fails or the phone is offline, the medicine is still saved with the mood watch on (the safer default).
 

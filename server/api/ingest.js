@@ -2,15 +2,13 @@
 // Contract: docs/SENSOR_INTEGRATION.md. Body: { deviceId, kind, readings: [{ ts, metric, value }] }
 // Auth: "Authorization: Bearer <INGEST_TOKEN>" (set INGEST_TOKEN on the server). Today this validates and
 // acknowledges uploads; plug in storage (e.g. Supabase/Postgres) when remote sync is switched on.
-import { cors } from '../lib/llm.js';
+import { guard } from '../lib/llm.js';
 
 const METRICS = ['skinTemp', 'heartRate', 'hrv', 'sleep', 'steps', 'spo2', 'pelvic'];
 const KINDS = ['watch', 'ring', 'patch'];
 
 export default async function handler(req, res) {
-  cors(res);
-  if (req.method === 'OPTIONS') return res.status(204).end();
-  if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
+  if (guard(req, res, { limit: 120 })) return;
   const token = process.env.INGEST_TOKEN;
   if (!token) return res.status(503).json({ error: 'Ingest not enabled (INGEST_TOKEN not set)' });
   if ((req.headers.authorization || '') !== `Bearer ${token}`) return res.status(401).json({ error: 'Unauthorised' });

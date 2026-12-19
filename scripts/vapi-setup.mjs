@@ -98,10 +98,10 @@ const body = {
   firstMessage: "Hi, I'm Iraa. How are you feeling today?",
   firstMessageMode: 'assistant-speaks-first',
   model: {
-    provider: process.env.IRAA_VOICE_LLM_PROVIDER || 'anthropic',
-    model: process.env.IRAA_VOICE_LLM || 'claude-haiku-5-5',
+    provider: process.env.IRAA_VOICE_LLM_PROVIDER || 'groq',
+    model: process.env.IRAA_VOICE_LLM || 'openai/gpt-oss-120b', // fast on Groq; reasoning model, so keep maxTokens generous
     temperature: 0.5,
-    maxTokens: 300,
+    maxTokens: 1200,
     messages: [{ role: 'system', content: SYSTEM }],
     tools: TOOLS,
   },

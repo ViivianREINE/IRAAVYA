@@ -1,6 +1,6 @@
 // POST /api/chat  { language, summary, messages:[{role, content}] }  ->  { reply, crisis }
 // Needs the environment variable ANTHROPIC_API_KEY (set it in your Vercel project settings, never in the app).
-const MODEL = process.env.IRAA_MODEL || 'claude-haiku-5-5';
+import { ask, guard, providerReady } from '../lib/llm.js';
 
 const SYSTEM = (language, summary) => `You are Iraa, the gentle companion inside IRAAVYA, an app for women living with endometriosis, adenomyosis, PCOS and PCOD, mostly in India.
 
@@ -19,10 +19,8 @@ Safety: if she mentions thoughts of suicide, self-harm, or not wanting to live, 
 ${summary ? `Her recent anonymous summary, shared with her permission (use only if relevant):\n${summary}` : 'She has not shared her logs.'}`;
 
 export default async function handler(req, res) {
-  if (req.method === 'OPTIONS') return res.status(204).end();
-  if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
-  const key = process.env.ANTHROPIC_API_KEY;
-  if (!key) return res.status(500).json({ error: 'Server is missing ANTHROPIC_API_KEY' });
+  if (guard(req, res)) return;
+  if (!providerReady()) return res.status(500).json({ error: 'Server AI key is not configured' });
 
   const { language = 'English', summary = null, messages = [] } = req.body || {};
   const clean = (Array.isArray(messages) ? messages : [])
@@ -33,18 +31,13 @@ export default async function handler(req, res) {
   if (!clean.length) return res.status(400).json({ error: 'No user message' });
 
   try {
-    const r = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
-      body: JSON.stringify({ model: MODEL, max_tokens: 500, system: SYSTEM(String(language).slice(0, 40), summary ? String(summary).slice(0, 1500) : null), messages: clean }),
-    });
-    if (!r.ok) return res.status(502).json({ error: 'Upstream error', status: r.status });
-    const j = await r.json();
-    let reply = (j.content || []).filter((c) => c.type === 'text').map((c) => c.text).join('\n').trim();
+    const out = await ask({ system: SYSTEM(String(language).slice(0, 40), summary ? String(summary).slice(0, 1500) : null), messages: clean, maxTokens: 900 });
+    let reply = out.text;
+    if (!reply) return res.status(502).json({ error: 'Empty AI reply' });
     const crisis = reply.startsWith('[CRISIS]');
     reply = reply.replace(/^\[CRISIS\]\s*/, '');
     return res.status(200).json({ reply, crisis });
   } catch (e) {
-    return res.status(500).json({ error: 'Server error' });
+    return res.status(502).json({ error: 'AI service error' });
   }
 }

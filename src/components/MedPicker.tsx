@@ -89,7 +89,7 @@ export function MedPicker({ meds, onChange, onSuggestTreatment }: { meds: Medica
               {md.aiSummary ? <P style={{ marginTop: 8, fontSize: 14 }}>{md.aiSummary}</P> : null}
               {md.aiSources?.length ? (
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>
-                  {md.aiSources.slice(0, 3).map((u) => (
+                  {md.aiSources.filter((u) => /^https:\/\//.test(u)).slice(0, 3).map((u) => (
                     <Press key={u} onPress={() => Linking.openURL(u)} haptic={false}>
                       <Tiny style={{ textDecorationLine: 'underline' }}>{u.replace(/^https?:\/\/(www\.)?/, '').split('/')[0]}</Tiny>
                     </Press>
