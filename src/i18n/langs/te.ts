@@ -468,5 +468,9 @@ const te: Partial<Strings> = {
   dev_m_steps: "అడుగులు",
   dev_m_spo2: "రక్తంలో ఆక్సిజన్",
   dev_m_pelvic: "పెల్విక్ చర్య",
+  ga_title: "IRAAVYAని యాప్‌గా పొందండి",
+  ga_android: "Android కోసం డౌన్‌లోడ్ చేయండి",
+  ga_ios: "iPhoneలో: Share నొక్కి, “Add to Home Screen” ఎంచుకోండి.",
+  ga_hide: "దాచు",
 };
 export default te;

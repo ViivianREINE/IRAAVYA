@@ -468,5 +468,9 @@ const or: Partial<Strings> = {
   dev_m_steps: "ପାଦ",
   dev_m_spo2: "ରକ୍ତରେ ଅମ୍ଳଜାନ",
   dev_m_pelvic: "ପେଲଭିକ କାର୍ଯ୍ୟକଳାପ",
+  ga_title: "IRAAVYA କୁ ଆପ୍ ଭାବେ ପାଆନ୍ତୁ",
+  ga_android: "Android ପାଇଁ ଡାଉନଲୋଡ୍ କରନ୍ତୁ",
+  ga_ios: "iPhone ରେ: Share ଦବାନ୍ତୁ, ତା'ପରେ “Add to Home Screen” ବାଛନ୍ତୁ।",
+  ga_hide: "ଲୁଚାନ୍ତୁ",
 };
 export default or;

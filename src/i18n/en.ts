@@ -468,6 +468,10 @@ const en = {
   dev_m_steps: "Steps",
   dev_m_spo2: "Blood oxygen",
   dev_m_pelvic: "Pelvic activity",
+  ga_title: "Get IRAAVYA as an app",
+  ga_android: "Download for Android",
+  ga_ios: "On iPhone: tap Share, then “Add to Home Screen”.",
+  ga_hide: "Hide",
 };
 
 export type Strings = typeof en;

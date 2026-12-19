@@ -468,5 +468,9 @@ const pa: Partial<Strings> = {
   dev_m_steps: "ਕਦਮ",
   dev_m_spo2: "ਖੂਨ ਵਿੱਚ ਆਕਸੀਜਨ",
   dev_m_pelvic: "ਪੇਡੂ ਦੀ ਹਲਚਲ",
+  ga_title: "IRAAVYA ਨੂੰ ਐਪ ਵਜੋਂ ਲਓ",
+  ga_android: "Android ਲਈ ਡਾਊਨਲੋਡ ਕਰੋ",
+  ga_ios: "iPhone 'ਤੇ: Share ਦਬਾਓ, ਫਿਰ “Add to Home Screen” ਚੁਣੋ।",
+  ga_hide: "ਲੁਕਾਓ",
 };
 export default pa;

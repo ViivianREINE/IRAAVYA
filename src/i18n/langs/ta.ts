@@ -468,5 +468,9 @@ const ta: Partial<Strings> = {
   dev_m_steps: "அடிகள்",
   dev_m_spo2: "இரத்த ஆக்சிஜன்",
   dev_m_pelvic: "இடுப்புப் பகுதி செயல்பாடு",
+  ga_title: "IRAAVYA-வை ஆப்பாகப் பெறுங்கள்",
+  ga_android: "Android-க்கு பதிவிறக்குங்கள்",
+  ga_ios: "iPhone-ல்: Share அழுத்தி, “Add to Home Screen” தேர்ந்தெடுங்கள்.",
+  ga_hide: "மறை",
 };
 export default ta;

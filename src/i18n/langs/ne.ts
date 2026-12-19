@@ -468,5 +468,9 @@ const ne: Partial<Strings> = {
   dev_m_steps: "पाइला",
   dev_m_spo2: "रगतमा अक्सिजन",
   dev_m_pelvic: "पेल्भिक गतिविधि",
+  ga_title: "IRAAVYA लाई एपको रूपमा पाउनुहोस्",
+  ga_android: "Android को लागि डाउनलोड गर्नुहोस्",
+  ga_ios: "iPhone मा: Share थिच्नुहोस्, त्यसपछि “Add to Home Screen” छान्नुहोस्।",
+  ga_hide: "लुकाउनुहोस्",
 };
 export default ne;

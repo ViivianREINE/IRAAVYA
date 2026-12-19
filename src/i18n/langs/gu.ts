@@ -468,5 +468,9 @@ const gu: Partial<Strings> = {
   dev_m_steps: "પગલાં",
   dev_m_spo2: "લોહીમાં ઑક્સિજન",
   dev_m_pelvic: "પેલ્વિક પ્રવૃત્તિ",
+  ga_title: "IRAAVYA ને એપ તરીકે મેળવો",
+  ga_android: "Android માટે ડાઉનલોડ કરો",
+  ga_ios: "iPhone પર: Share દબાવો, પછી “Add to Home Screen” પસંદ કરો.",
+  ga_hide: "છુપાવો",
 };
 export default gu;

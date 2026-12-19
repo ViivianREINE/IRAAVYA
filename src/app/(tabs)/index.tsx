@@ -13,6 +13,7 @@ import { Button, Card, Muted, P, Page, Press, Scroll, MoodFace } from '../../com
 import { CycleRing } from '../../components/charts';
 import { Branch } from '../../components/Art';
 import { LangButton } from '../../components/LangButton';
+import { GetAppCard } from '../../components/GetAppCard';
 
 export default function Today() {
   const { store } = useApp();
@@ -177,6 +178,7 @@ export default function Today() {
         <Press onPress={() => router.push({ pathname: '/mind', params: { help: '1' } })} style={{ paddingVertical: 14 }}>
           <Text style={s.help}>{t('help_link')} →</Text>
         </Press>
+        <GetAppCard />
       </Scroll>
     </Page>
   );

@@ -468,5 +468,9 @@ const kok: Partial<Strings> = {
   dev_m_steps: "पावलां",
   dev_m_spo2: "रगतांतलो ऑक्सिजन",
   dev_m_pelvic: "पेल्विक हालचाल",
+  ga_title: "IRAAVYA ॲप म्हूण मेळयात",
+  ga_android: "Android खातीर डाउनलोड करात",
+  ga_ios: "iPhone चेर: Share दाबात, मागीर “Add to Home Screen” निवडात.",
+  ga_hide: "लिपयात",
 };
 export default kok;

@@ -468,5 +468,9 @@ const mai: Partial<Strings> = {
   dev_m_steps: "डेग",
   dev_m_spo2: "खूनमे ऑक्सीजन",
   dev_m_pelvic: "पेल्विक गतिविधि",
+  ga_title: "IRAAVYA केँ ऐप जकाँ पाउ",
+  ga_android: "Android लेल डाउनलोड करू",
+  ga_ios: "iPhone पर: Share दबाउ, तखन “Add to Home Screen” चुनू।",
+  ga_hide: "नुकाउ",
 };
 export default mai;

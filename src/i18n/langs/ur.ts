@@ -468,5 +468,9 @@ const ur: Partial<Strings> = {
   dev_m_steps: "قدم",
   dev_m_spo2: "خون میں آکسیجن",
   dev_m_pelvic: "پیڑو کی حرکت",
+  ga_title: "IRAAVYA کو ایپ کی طرح حاصل کریں",
+  ga_android: "Android کے لیے ڈاؤن لوڈ کریں",
+  ga_ios: "iPhone پر: Share دبائیں، پھر “Add to Home Screen” چنیں۔",
+  ga_hide: "چھپائیں",
 };
 export default ur;

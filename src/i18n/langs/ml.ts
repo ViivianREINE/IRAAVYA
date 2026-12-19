@@ -468,5 +468,9 @@ const ml: Partial<Strings> = {
   dev_m_steps: "ചുവടുകൾ",
   dev_m_spo2: "രക്തത്തിലെ ഓക്സിജൻ",
   dev_m_pelvic: "പെൽവിക് പ്രവർത്തനം",
+  ga_title: "IRAAVYA ആപ്പായി നേടൂ",
+  ga_android: "Android-നായി ഡൗൺലോഡ് ചെയ്യൂ",
+  ga_ios: "iPhone-ൽ: Share അമർത്തി “Add to Home Screen” തിരഞ്ഞെടുക്കൂ.",
+  ga_hide: "മറയ്ക്കുക",
 };
 export default ml;

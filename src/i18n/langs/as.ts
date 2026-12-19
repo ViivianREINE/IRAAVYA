@@ -468,5 +468,9 @@ const as: Partial<Strings> = {
   dev_m_steps: "খোজ",
   dev_m_spo2: "তেজত অক্সিজেন",
   dev_m_pelvic: "পেলভিক কাৰ্যকলাপ",
+  ga_title: "IRAAVYA এপ হিচাপে লওক",
+  ga_android: "Androidৰ বাবে ডাউনলোড কৰক",
+  ga_ios: "iPhoneত: Share টিপক, তাৰ পিছত “Add to Home Screen” বাছক।",
+  ga_hide: "লুকুৱাওক",
 };
 export default as;

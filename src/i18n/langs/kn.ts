@@ -468,5 +468,9 @@ const kn: Partial<Strings> = {
   dev_m_steps: "ಹೆಜ್ಜೆಗಳು",
   dev_m_spo2: "ರಕ್ತದ ಆಮ್ಲಜನಕ",
   dev_m_pelvic: "ಸೊಂಟ ಭಾಗದ ಚಟುವಟಿಕೆ",
+  ga_title: "IRAAVYA ಅನ್ನು ಆ್ಯಪ್ ಆಗಿ ಪಡೆಯಿರಿ",
+  ga_android: "Androidಗಾಗಿ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ",
+  ga_ios: "iPhoneನಲ್ಲಿ: Share ಒತ್ತಿ, ನಂತರ “Add to Home Screen” ಆರಿಸಿ.",
+  ga_hide: "ಮರೆಮಾಡಿ",
 };
 export default kn;

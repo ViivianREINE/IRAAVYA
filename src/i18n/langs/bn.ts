@@ -468,5 +468,9 @@ const bn: Partial<Strings> = {
   dev_m_steps: "পদক্ষেপ",
   dev_m_spo2: "রক্তে অক্সিজেন",
   dev_m_pelvic: "পেলভিক সক্রিয়তা",
+  ga_title: "IRAAVYA অ্যাপ হিসেবে নিন",
+  ga_android: "Android-এর জন্য ডাউনলোড করুন",
+  ga_ios: "iPhone-এ: Share চাপুন, তারপর “Add to Home Screen” বেছে নিন।",
+  ga_hide: "লুকান",
 };
 export default bn;

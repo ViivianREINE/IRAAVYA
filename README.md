@@ -7,6 +7,12 @@ Built with React Native and Expo (TypeScript). One codebase ships to **Android (
 
 ---
 
+## Get the app
+
+- **Android:** download the latest APK from [GitHub Releases](https://github.com/ViivianREINE/IRAAVYA/releases/latest), open it, and allow "Install unknown apps" if asked.
+- **iPhone and iPad:** open [iraavya.vercel.app](https://iraavya.vercel.app) in Safari, tap **Share**, then **Add to Home Screen**. It opens full screen like an app.
+- **Any computer:** use [iraavya.vercel.app](https://iraavya.vercel.app).
+
 ## What it does
 
 | Area | Feature | Why it matters |
