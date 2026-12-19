@@ -98,7 +98,15 @@
     },
     "extra": {
       "chatUrl": "",
-      "eas": {}
-    }
+      "eas": {
+        "projectId": "d58ecaa6-6a44-4c99-93b7-d00ca341389b"
+      },
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      }
+    },
+    "owner": "axon_nova_007"
   }
 }

@@ -59,9 +59,9 @@
     "submit:android": "npx eas-cli@latest submit -p android --profile production",
     "vapi:setup": "node scripts/vapi-setup.mjs",
     "build:voice-bridge": "node scripts/build-voice-bridge.mjs",
-    "build:ios": "eas build -p ios --profile production",
-    "build:dev": "eas build -p android --profile development",
-    "submit:ios": "eas submit -p ios --latest"
+    "build:ios": "npx eas-cli@latest build -p ios --profile production",
+    "build:dev": "npx eas-cli@latest build -p android --profile development",
+    "submit:ios": "npx eas-cli@latest submit -p ios --latest"
   },
   "private": true
 }
